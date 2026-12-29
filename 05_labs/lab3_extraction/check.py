@@ -1,5 +1,5 @@
-"""Run: python3 check.py            (tests your starter.py)
-       python3 check.py --solution (tests solution.py)"""
+"""Run: ../../.venv/Scripts/python.exe check.py            (tests your starter.py)
+       ../../.venv/Scripts/python.exe check.py --solution (tests solution.py)"""
 import importlib, sys
 m = importlib.import_module("solution" if "--solution" in sys.argv else "starter")
 fails = 0

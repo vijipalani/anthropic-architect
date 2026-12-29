@@ -7,7 +7,7 @@
 | 3 Extraction | Schema, validation, retry, review routing | 4, 5 | 19 | Yes |
 | 4 Research agents | Parallel subagents, errors, provenance | 1, 2, 5 | 20 | Yes |
 
-For labs 1, 3 and 4: open `starter.py`, complete each `TODO`, then run `python3 check.py`.
+For labs 1, 3 and 4: open `starter.py`, complete each `TODO`, then run `../../.venv/Scripts/python.exe check.py`.
 Stuck for 20 minutes? Read `solution.py`, close it, and write your own version.
 
 The offline labs replace Claude with a small scripted stand-in, so they teach the control flow around the model. Each README ends with a "go live" step to see real model behaviour.

@@ -6,7 +6,7 @@
 | Mock exam | 60, weighted like the real exam (16/11/12/12/9) | Day 23 only. Keep it unseen |
 | Official samples | 12, in section 9 of the exam guide | Day 26 |
 
-**In the terminal:** `python3 quiz.py --domain 1`, `--drill` or `--mock`. Options are reshuffled each time.
+**In the terminal:** `../.venv/Scripts/python.exe quiz.py --domain 1`, `--drill` or `--mock`. Options are reshuffled each time.
 **On paper:** open the `.md` files. Answers are in separate files.
 
 - All 90 questions are original. They are not real or leaked exam items.

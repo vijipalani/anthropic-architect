@@ -1,7 +1,7 @@
 """Practice quiz in the terminal.
-  python3 quiz.py --domain 1     drill one domain
-  python3 quiz.py --drill        all 30 drill questions
-  python3 quiz.py --mock         60 questions, 120 minutes, answers at the end
+  ../.venv/Scripts/python.exe quiz.py --domain 1     drill one domain
+  ../.venv/Scripts/python.exe quiz.py --drill        all 30 drill questions
+  ../.venv/Scripts/python.exe quiz.py --mock         60 questions, 120 minutes, answers at the end
 Enter A, B, C or D. Enter Q to stop early. Results are added to results.csv."""
 import argparse, csv, datetime, json, pathlib, random, time
 
