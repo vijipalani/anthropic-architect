@@ -1,0 +1,20 @@
+# Illustration for study. Check the current Claude Code CI docs before using it.
+name: Claude review
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Review in a fresh, non-interactive session
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          git diff "origin/$BASE...HEAD" | claude -p \
+            "Review this diff. Report bugs and security issues only." \
+            --output-format json --max-turns 10 --max-budget-usd 1 > findings.json

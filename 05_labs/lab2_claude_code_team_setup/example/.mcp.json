@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "team-tracker": {
+      "type": "http",
+      "url": "https://mcp.example.com/tracker",
+      "headers": { "Authorization": "Bearer ${TRACKER_TOKEN}" }
+    }
+  }
+}

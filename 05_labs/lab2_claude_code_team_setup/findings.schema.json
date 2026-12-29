@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": { "type": "string" },
+          "line": { "type": ["integer", "null"] },
+          "severity": { "enum": ["critical", "major", "minor"] },
+          "issue": { "type": "string" },
+          "suggested_fix": { "type": "string" },
+          "detected_pattern": { "type": "string" }
+        },
+        "required": ["file", "line", "severity", "issue", "suggested_fix", "detected_pattern"]
+      }
+    }
+  },
+  "required": ["findings"]
+}
