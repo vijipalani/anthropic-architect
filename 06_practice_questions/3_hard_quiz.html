@@ -5,52 +5,67 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hard question bank</title>
 <style>
-:root{--bg:#f5f6f4;--card:#fff;--ink:#1d2523;--soft:#5b6764;--line:#d5dbd8;--accent:#0b6a62;--on:#fff;--good:#1b7440;--goodbg:#e7f4eb;--bad:#b0342b;--badbg:#fbecea;--code:#eef1ef}
-@media(prefers-color-scheme:dark){:root{--bg:#141918;--card:#1d2422;--ink:#e6ebe9;--soft:#9daaa6;--line:#36413e;--accent:#63c7bb;--on:#10201d;--good:#7ed29b;--goodbg:#1b3325;--bad:#f29a91;--badbg:#3a211f;--code:#151b19}}
+:root{--bg:#eef1fb;--glow1:#d9d4ff;--glow2:#c9f0f2;--card:#fff;--ink:#1c2140;--soft:#535a7c;--line:#d3d8ec;--accent:#5a3fd6;--on:#fff;--good:#14703c;--goodbg:#e2f6ea;--bad:#b3261e;--badbg:#fdebe9;--code:#f0f2fb;--rule:#fff4d6;--ruleline:#e0a100;--d1:#5a3fd6;--d2:#0b6fb8;--d3:#0a7568;--d4:#b34700;--d5:#b0246f}
+@media(prefers-color-scheme:dark){:root{--bg:#12142a;--glow1:#2c2360;--glow2:#0f3a48;--card:#1c1f3b;--ink:#e9ebfa;--soft:#aab0d4;--line:#373c63;--accent:#ab9bff;--on:#16132e;--good:#7fdca2;--goodbg:#17372a;--bad:#ff9f96;--badbg:#42211f;--code:#14172e;--rule:#372d12;--ruleline:#f0bd3a;--d1:#ab9bff;--d2:#74bfff;--d3:#5fd6c4;--d4:#ffac70;--d5:#ff92c8}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
-main{max-width:800px;margin:0 auto;padding:24px 16px 64px}
-h1{font-size:1.4rem;margin:0}h2{font-size:1.15rem;line-height:1.5;font-weight:600;margin:12px 0 16px;outline:none}h3{font-size:1rem;margin:20px 0 6px}
+/* 10pt everywhere; headings are only slightly larger */
+html{font-size:10pt}
+body{margin:0;min-height:100vh;background:radial-gradient(60rem 36rem at 0 0,var(--glow1),transparent),radial-gradient(60rem 36rem at 100% 100%,var(--glow2),transparent),var(--bg);background-attachment:fixed;color:var(--ink);font:1rem/1.55 "Segoe UI",system-ui,sans-serif;text-align:center}
+main{width:100%;padding:0 clamp(12px,2.5vw,48px) 40px}
+header{margin:0 calc(-1*clamp(12px,2.5vw,48px));padding:18px 16px;background:linear-gradient(100deg,#4a2fc4,#0b62a8 55%,#0a7568);color:#fff}
+header .row{margin-top:12px}header label{font-weight:600}
+h1{font-size:1.7rem;margin:0}h2{font-size:1.25rem;line-height:1.5;font-weight:600;margin:14px auto 18px;max-width:110ch;outline:none;text-wrap:balance}h3{font-size:1.1rem;margin:22px 0 6px;color:var(--accent)}
 p{margin:6px 0}
-.soft{color:var(--soft);font-size:.9rem}
-.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
-.between{justify-content:space-between}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:16px}
-button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:42px}
+.soft{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center}
+.card{--d:var(--accent);background:var(--card);border:1px solid var(--line);border-top:5px solid var(--d);border-radius:14px;padding:20px clamp(14px,2vw,36px);margin-top:16px;box-shadow:0 8px 28px rgb(40 40 110/.12)}
+.card[data-d="1"]{--d:var(--d1)}.card[data-d="2"]{--d:var(--d2)}.card[data-d="3"]{--d:var(--d3)}.card[data-d="4"]{--d:var(--d4)}.card[data-d="5"]{--d:var(--d5)}
+.meta{color:var(--d);font-weight:600}
+button,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 16px;min-height:40px;max-width:100%}
 button{cursor:pointer}button:disabled{cursor:default}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
 button.primary:disabled{opacity:.45}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header :focus-visible{outline-color:#fff}
 [tabindex="-1"]:focus-visible{outline:none}
-progress{width:100%;height:8px;margin-top:14px;accent-color:var(--accent)}
-.opt{display:flex;gap:12px;width:100%;text-align:left;margin-top:10px;padding:12px 14px;align-items:flex-start}
-.opt b{flex:none;width:1.2em}.opt span{min-width:0;overflow-wrap:anywhere}
-.opt:not(:disabled):hover,.opt[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.opt.right{border-color:var(--good);background:var(--goodbg);box-shadow:none}
-.opt.wrong{border-color:var(--bad);background:var(--badbg);box-shadow:none}
-pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:.85rem;line-height:1.5}
-code{font-family:Consolas,ui-monospace,monospace;font-size:.92em;background:var(--code);padding:1px 4px;border-radius:4px}
-pre code{padding:0;background:none;font-size:1em}
-.verdict{font-size:1.15rem;font-weight:700}.verdict.y{color:var(--good)}.verdict.n{color:var(--bad)}
-.rule{background:var(--code);border-radius:8px;padding:12px 14px;margin-top:18px}
+progress{display:block;width:100%;height:10px;margin-top:16px;appearance:none;border:0;border-radius:9px;overflow:hidden;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#6a4df0,#0b8fc0,#12a892)}
+progress::-moz-progress-bar{background:linear-gradient(90deg,#6a4df0,#0b8fc0,#12a892)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+.opt{display:flex;flex-direction:column;gap:8px;width:100%;padding:14px 18px;align-items:center;justify-content:center;text-align:center;transition:border-color .15s,box-shadow .15s}
+.opt b{flex:none;width:2.1em;height:2.1em;line-height:2.1em;border-radius:50%;background:var(--d);color:var(--on)}
+.opt span{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.opt:not(:disabled):hover,.opt[aria-checked=true]{border-color:var(--d);box-shadow:inset 0 0 0 1px var(--d),0 4px 14px rgb(40 40 110/.15)}
+.opt.right{border-color:var(--good);background:var(--goodbg);box-shadow:none}.opt.right b{background:var(--good)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg);box-shadow:none}.opt.wrong b{background:var(--bad)}
+/* the code box is centred, but its lines stay left-aligned so indentation reads correctly */
+pre{width:fit-content;max-width:100%;margin:14px auto;text-align:left;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 18px;overflow-x:auto;line-height:1.5}
+code{font-family:Consolas,ui-monospace,monospace;background:var(--code);padding:1px 4px;border-radius:4px}
+pre code{padding:0;background:none}
+.verdict{font-size:1.4rem;font-weight:700}.verdict.y{color:var(--good)}.verdict.n{color:var(--bad)}
+.rule{background:var(--rule);border:1px solid var(--ruleline);border-radius:10px;padding:12px 16px;margin-top:18px}
 dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--soft)}
-table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.why div{border:1px solid var(--line);border-radius:10px;padding:12px 16px}.why dt{margin:0}
+table{border-collapse:collapse;width:100%;max-width:900px;margin:0 auto}td,th{padding:8px 6px;border-bottom:1px solid var(--line)}th{color:var(--accent)}td:last-child{font-variant-numeric:tabular-nums}
 a{color:var(--accent)}
 .actions{margin-top:18px}
+@media(prefers-reduced-motion:reduce){.opt{transition:none}}
 </style>
 </head>
 <body>
 <main>
-  <div class="row between">
+  <header>
     <h1>Hard question bank</h1>
     <div class="row">
-      <label for="filter" class="soft">Practise</label>
+      <label for="filter">Practise</label>
       <select id="filter"></select>
-      <label for="scen" class="soft">Scenario</label>
+      <label for="scen">Scenario</label>
       <select id="scen"></select>
       <button id="restart">Start again</button>
     </div>
-  </div>
+  </header>
   <progress id="bar" value="0" max="1" aria-label="Questions answered"></progress>
   <p id="status" class="soft"></p>
   <div id="view"></div>
@@ -646,11 +661,11 @@ function render(focus){
   if(!S.items.length)return view.append(el("div","card",S.filter==="missed"?"No missed questions here. Choose another set above.":"No questions match both filters. Change one of them above."));
   if(S.i>=S.items.length)return summary(view,done,right);
   const it=S.items[S.i],q=byId[it.id],answered=it.ans!=null;
-  const card=el("div","card");
-  card.append(el("div","soft",`Question ${S.i+1} of ${S.items.length} · Domain ${q.d}: ${DOMAINS[q.d]} · ${SCENARIOS[q.s]}${q.sdk?" · SDK":""}${q.x?" · Beyond the exam guide":""}`));
+  const card=el("div","card");card.dataset.d=q.d;
+  card.append(el("div","meta",`Question ${S.i+1} of ${S.items.length} · Domain ${q.d}: ${DOMAINS[q.d]} · ${SCENARIOS[q.s]}${q.sdk?" · SDK":""}${q.x?" · Beyond the exam guide":""}`));
   const h=el("h2","",q.q);h.id="question";h.tabIndex=-1;card.append(h);
   if(q.code){const p=el("pre"),c=el("code");c.textContent=q.code;p.tabIndex=0;p.append(c);card.append(p)}
-  const group=el("div");group.setAttribute("role","radiogroup");group.setAttribute("aria-labelledby","question");
+  const group=el("div","opts");group.setAttribute("role","radiogroup");group.setAttribute("aria-labelledby","question");
   it.perm.forEach((n,k)=>{
     const b=el("button","opt"+(answered?(n===0?" right":n===it.ans?" wrong":""):""));
     b.dataset.n=n;b.setAttribute("role","radio");b.setAttribute("aria-checked",String((answered?it.ans:picked)===n));b.disabled=answered;
@@ -678,7 +693,7 @@ function explain(q,it){
   const ok=it.ans===0,c=el("section","card");c.id="explain";c.tabIndex=-1;c.setAttribute("aria-label","Explanation");
   c.append(el("div","verdict "+(ok?"y":"n"),ok?"Correct":`Not quite. The answer is ${letter(it,0)}.`));
   c.append(el("h3","",`Why ${letter(it,0)} is right`),el("p","",q.o[0][1]),el("h3","","Why the others are wrong"));
-  const dl=el("dl");it.perm.filter(n=>n).forEach(n=>dl.append(el("dt","",`${letter(it,n)}${n===it.ans?" (your answer)":""}`),el("dd","",q.o[n][1])));c.append(dl);
+  const dl=el("dl","why");it.perm.filter(n=>n).forEach(n=>{const w=el("div");w.append(el("dt","",`${letter(it,n)}${n===it.ans?" (your answer)":""}`),el("dd","",q.o[n][1]));dl.append(w)});c.append(dl);
   const r=el("div","rule");r.append(el("strong","","Rule to remember"),el("p","",q.rule));c.append(r);
   if(q.note)c.append(el("h3","","Exam and product differ"),el("p","",q.note));
   const src=el("p","soft",`${q.id} · Task ${q.t}`);
