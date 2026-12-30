@@ -32,7 +32,9 @@ progress{display:block;width:100%;height:10px;margin-top:16px;appearance:none;bo
 progress::-webkit-progress-bar{background:var(--line)}
 progress::-webkit-progress-value{background:linear-gradient(90deg,#6a4df0,#0b8fc0,#12a892)}
 progress::-moz-progress-bar{background:linear-gradient(90deg,#6a4df0,#0b8fc0,#12a892)}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+.opts{display:grid;gap:12px}
+@media(min-width:760px){.opts{grid-template-columns:1fr 1fr}}
+@media(min-width:1800px){.opts{grid-template-columns:repeat(4,1fr)}}
 .opt{display:flex;flex-direction:column;gap:8px;width:100%;padding:14px 18px;align-items:center;justify-content:center;text-align:center;transition:border-color .15s,box-shadow .15s}
 .opt b{flex:none;width:2.1em;height:2.1em;line-height:2.1em;border-radius:50%;background:var(--d);color:var(--on)}
 .opt span{min-width:0;max-width:100%;overflow-wrap:anywhere}
