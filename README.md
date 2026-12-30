@@ -38,6 +38,7 @@
 ## 6. Practice questions
 - [How to use them](06_practice_questions/README.md)
 - [Drill questions](06_practice_questions/1_drill_questions.md) · [Answers](06_practice_questions/1_drill_questions_ANSWERS.md)
+- [Hard question bank](https://vijipalani.github.io/anthropic-architect/06_practice_questions/3_hard_quiz.html) (interactive, includes SDK) · [file to open offline](06_practice_questions/3_hard_quiz.html)
 - [Mock exam](06_practice_questions/2_mock_exam.md) (keep unseen until day 23) · [Answers](06_practice_questions/2_mock_exam_ANSWERS.md)
 
 ## 7. Exam week

@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hard question bank</title>
+<style>
+:root{--bg:#f5f6f4;--card:#fff;--ink:#1d2523;--soft:#5b6764;--line:#d5dbd8;--accent:#0b6a62;--on:#fff;--good:#1b7440;--goodbg:#e7f4eb;--bad:#b0342b;--badbg:#fbecea;--code:#eef1ef}
+@media(prefers-color-scheme:dark){:root{--bg:#141918;--card:#1d2422;--ink:#e6ebe9;--soft:#9daaa6;--line:#36413e;--accent:#63c7bb;--on:#10201d;--good:#7ed29b;--goodbg:#1b3325;--bad:#f29a91;--badbg:#3a211f;--code:#151b19}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:800px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.15rem;line-height:1.5;font-weight:600;margin:12px 0 16px;outline:none}h3{font-size:1rem;margin:20px 0 6px}
+p{margin:6px 0}
+.soft{color:var(--soft);font-size:.9rem}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.between{justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:16px}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:42px}
+button{cursor:pointer}button:disabled{cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+button.primary:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[tabindex="-1"]:focus-visible{outline:none}
+progress{width:100%;height:8px;margin-top:14px;accent-color:var(--accent)}
+.opt{display:flex;gap:12px;width:100%;text-align:left;margin-top:10px;padding:12px 14px;align-items:flex-start}
+.opt b{flex:none;width:1.2em}.opt span{min-width:0;overflow-wrap:anywhere}
+.opt:not(:disabled):hover,.opt[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.opt.right{border-color:var(--good);background:var(--goodbg);box-shadow:none}
+.opt.wrong{border-color:var(--bad);background:var(--badbg);box-shadow:none}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:.85rem;line-height:1.5}
+code{font-family:Consolas,ui-monospace,monospace;font-size:.92em;background:var(--code);padding:1px 4px;border-radius:4px}
+pre code{padding:0;background:none;font-size:1em}
+.verdict{font-size:1.15rem;font-weight:700}.verdict.y{color:var(--good)}.verdict.n{color:var(--bad)}
+.rule{background:var(--code);border-radius:8px;padding:12px 14px;margin-top:18px}
+dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--soft)}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+a{color:var(--accent)}
+.actions{margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+  <div class="row between">
+    <h1>Hard question bank</h1>
+    <div class="row">
+      <label for="filter" class="soft">Practise</label>
+      <select id="filter"></select>
+      <button id="restart">Start again</button>
+    </div>
+  </div>
+  <progress id="bar" value="0" max="1" aria-label="Questions answered"></progress>
+  <p id="status" class="soft"></p>
+  <div id="view"></div>
+  <p class="soft">Keys: A–D to choose, Enter to check and move on. Progress is saved in this browser. Original questions, not real exam items.</p>
+</main>
+<script>
+"use strict";
+const DOMAINS={1:"Agentic architecture",2:"Tools and MCP",3:"Claude Code",4:"Prompts and output",5:"Context and reliability"};
+const DOC="https://code.claude.com/docs/en/agent-sdk/";
+/* o: options as [text, why]. The FIRST option is always the correct one; they are shuffled on screen.
+   sdk: SDK question. doc: page checked in the Agent SDK docs. note: where the exam guide and the product differ. */
+const BANK=[
+/* ---------- Domain 1 ---------- */
+{id:"H1",d:1,t:"1.1",sdk:1,q:"This Messages API loop works until Claude requests two order lookups in one response. The next request then fails with a 400 error. Which fix is correct and keeps the lookups concurrent?",
+code:`if resp.stop_reason == "tool_use":
+    block = next(b for b in resp.content if b.type == "tool_use")
+    result = run(block.name, block.input)
+    messages.append({"role": "assistant", "content": resp.content})
+    messages.append({"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": block.id, "content": result}]})`,
+o:[["Run every `tool_use` block and return all the results together in one user message","Every `tool_use` id in the assistant turn needs a matching `tool_result` in the next user message. The code answers only the first."],
+["Run every `tool_use` block and return each result in its own separate user message","The results must all be in the user turn straight after the request. Splitting them up also teaches Claude to stop making parallel calls."],
+["Remove the unanswered `tool_use` block from `resp.content` before you append it","The 400 goes away, but you have rewritten history and silently dropped a lookup Claude asked for."],
+["Set `disable_parallel_tool_use` so that Claude requests one lookup in each response","This avoids the error but makes the lookups sequential. The question asks you to keep them concurrent."]],
+rule:"One assistant turn with N tool requests needs one user turn with N matching results."},
+
+{id:"H2",d:1,t:"1.1",sdk:1,doc:"agent-loop",q:"A nightly Agent SDK job uses `max_turns=4`. On large repositories it crashes when it reads `message.result`, and the work done so far is lost. What is the best change?",
+o:[["Check the result's `subtype`, save its `session_id`, and resume with a higher limit","Hitting the cap ends the run with `error_max_turns`, which has no final result text. It still carries `session_id`, so you can resume with the context intact."],
+["Read the text of the last `AssistantMessage` whenever `message.result` is missing","That text is a mid-task comment, not an answer. The job would report unfinished work as finished."],
+["Catch the exception and run the same prompt again with the same limit of four turns","The same repository would hit the same cap, and you would pay for the exploration twice."],
+["Remove `max_turns` so the job can always run until Claude decides that it is finished","This removes the safeguard. The job could then run for hours, and other error subtypes would still crash it."]],
+rule:"Read `subtype` before `result`. A cap is a safety net, and hitting it is a state to handle, not a success."},
+
+{id:"H3",d:1,t:"1.2",q:"A regulation subagent learns that a law was repealed last month. This makes the cost subagent's current brief wrong. An engineer proposes letting subagents message each other directly. What should you do instead?",
+o:[["Have the subagent report the repeal, and let the coordinator re-brief the cost subagent","The coordinator keeps the overall picture. It can judge the impact, re-brief whoever is affected, and leave one place to log and handle errors."],
+["Have every subagent receive the full output of all the others as each result arrives","This floods each context with mostly irrelevant material and gives nobody the job of deciding what changes."],
+["Have the synthesis subagent correct the cost figures when it combines the findings","Synthesis would have to invent new figures. The cost research itself was done on a wrong premise and needs redoing."],
+["Have the cost subagent check the current law itself before it starts any cost work","This duplicates the regulation subagent's job and covers only this one dependency."]],
+rule:"In hub and spoke, new information goes up to the coordinator and comes back down as a new brief."},
+
+{id:"H4",d:1,t:"1.3",sdk:1,doc:"subagents",q:"An Agent SDK coordinator has a system prompt that says 'cite every claim'. The user adds 'only consider EU suppliers'. The research subagent follows the project's `CLAUDE.md` but gives no citations and includes US suppliers. Project settings are loaded. What is the fix?",
+o:[["Put the citation rule and the EU limit in the prompt that the coordinator passes to it","A subagent gets its own system prompt, the prompt it is passed, and project `CLAUDE.md`. It does not get the parent's conversation or system prompt, which is exactly the pattern seen here."],
+["Put the subagent on the same model as the coordinator, so that it inherits the context","The model has no effect on inheritance. Context is isolated whichever model runs."],
+["Put a higher `maxTurns` on the subagent, so that it has time to apply both of the rules","It never saw either rule. More turns would produce more uncited US suppliers."],
+["Put 'follow all of the instructions given to the coordinator' in the subagent's prompt","This points to instructions that the subagent cannot see."]],
+rule:"Subagents know only what you pass them. When one half-follows the rules, ask which channel each rule came through."},
+
+{id:"H5",d:1,t:"1.3",sdk:1,doc:"subagents",q:"The `reviewer` subagent below sometimes edits files. The main agent must still be able to edit. What is the most reliable fix?",
+code:`options = ClaudeAgentOptions(
+    permission_mode="acceptEdits",
+    allowed_tools=["Read", "Grep", "Edit", "Agent"],
+    agents={"reviewer": AgentDefinition(
+        description="Reviews code for bugs",
+        prompt="Review the code. Do not modify any files.")})`,
+o:[["Set `tools=[\"Read\", \"Grep\", \"Glob\"]` in the reviewer's own `AgentDefinition`","With `tools` omitted, the subagent inherits the available tools, including Edit. Listing only read tools means it has nothing to edit with."],
+["Set `permissionMode=\"plan\"` in the reviewer's own `AgentDefinition`","A main session in `acceptEdits` passes that mode down, so the subagent's own setting does not take effect."],
+["Remove `Edit` from the `allowed_tools` list in the main options","`allowed_tools` only pre-approves. `acceptEdits` would still approve edits, by both the main agent and the reviewer."],
+["Rewrite the reviewer's prompt to say that editing is strictly forbidden","The prompt already says this. Stronger wording is still guidance, not enforcement."]],
+rule:"Restrict a subagent by taking the tool away, not by asking it to behave.",
+note:"The exam guide calls the spawning tool `Task`. Current SDK versions call it `Agent`. In the exam, answer with `Task`."},
+
+{id:"H6",d:1,t:"1.4",sdk:1,doc:"permissions",q:"Refunds over $500 need approval. You put the check in a `canUseTool` callback and listed `mcp__pay__refund` in `allowed_tools`. Testing shows that a $900 refund goes through and the callback never runs. Small refunds must stay automatic. What should you do?",
+o:[["Move the amount check into a `PreToolUse` hook that denies refunds above $500","Hooks run first for every call, including pre-approved ones. The hook sees the amount, so small refunds still pass automatically."],
+["Move the amount check into a `PostToolUse` hook that reverses refunds above $500","By then the money has moved. A reversal is a clean-up, not an approval."],
+["Change the permission mode to `bypassPermissions` so that the callback is reached","This mode approves more calls before the callback, so it makes the problem worse."],
+["Add the $500 limit to the tool description so that Claude asks for approval first","Descriptions guide tool choice. They cannot guarantee a financial control."]],
+rule:"`canUseTool` is the last step, for calls nothing else has decided. A check that must always run belongs in `PreToolUse`."},
+
+{id:"H7",d:1,t:"1.5",sdk:1,doc:"hooks",q:"Three `PreToolUse` hooks match the same Bash call. They are registered in this order: the first returns `allow`, the second returns `ask`, the third returns `deny`. What happens?",
+o:[["The call is blocked, because the most restrictive decision wins in any order","All matching hooks run in parallel, and `deny` takes priority over `ask`, which takes priority over `allow`."],
+["The call runs, because the first hook to return a decision settles the matter","Registration order gives no priority. Hooks run in parallel and may finish in any order."],
+["The user is asked, because `ask` is the middle ground between allow and deny","Decisions are ranked, not averaged. `ask` would win only if no hook denied the call."],
+["The call fails with a configuration error, because the hook decisions conflict","Conflicting decisions are expected and are resolved by priority."]],
+rule:"Hooks run in parallel and `deny` always wins, so write each hook to stand on its own."},
+
+{id:"H8",d:1,t:"1.5",sdk:1,doc:"hooks",q:"This `PreToolUse` hook should redirect Write calls into a sandbox folder. Instead, the calls fail schema validation. Why?",
+code:`return {"hookSpecificOutput": {
+    "hookEventName": "PreToolUse",
+    "permissionDecision": "allow",
+    "updatedInput": {
+        "file_path": "/sandbox" + data["tool_input"]["file_path"]}}}`,
+o:[["`updatedInput` replaces the whole input, so the file's `content` has been lost","Copy the original input and override one field: `{**data[\"tool_input\"], \"file_path\": ...}`."],
+["`updatedInput` must sit at the top level, beside `hookSpecificOutput`","It is the other way round. At the top level it would be ignored."],
+["`updatedInput` works only with `ask`, so that a person can see the change","`allow` and `ask` both work, and so does leaving the decision out."],
+["`updatedInput` is a `PostToolUse` field, so it has no effect before a call","Changing the input makes sense only before the call. `PostToolUse` changes outputs."]],
+rule:"`updatedInput` is a replacement, not a patch. Spread the original input first."},
+
+{id:"H9",d:1,t:"1.6",q:"Each week you audit 30 services. Every service gets the same four checks. When a check fails, someone must find the cause, which is different every time. Which design fits best?",
+o:[["A fixed chain for the four checks, and an adaptive investigation for each failure","The checks are predictable, so a chain is cheap and consistent. The causes are not, so each next step should depend on what was just found."],
+["A fixed chain for the four checks, and a second fixed chain for all the failures","A fixed sequence cannot follow causes that differ every time."],
+["An adaptive agent for the whole audit, which picks the checks for each service","Letting an agent choose the checks makes a fixed checklist inconsistent and more expensive."],
+["An adaptive agent for the four checks, and a fixed chain for each investigation","This is backwards: it adds freedom where the steps are known and removes it where they are not."]],
+rule:"Choose the pattern for each stage, not for the whole system. Known steps get a chain; unknown steps get adaptive work."},
+
+{id:"H10",d:1,t:"1.7",sdk:1,doc:"sessions",q:"You fork one analysis session twice to try two refactors at the same time in the same folder. Each fork's tests fail because of code it did not write. What went wrong?",
+o:[["Forking copies the conversation but not the files, so each fork needs its own worktree","Both forks edit the same files on disk. Separate worktrees, or separate copies, isolate the code as well as the history."],
+["Forking shares one history, so each fork is reading the other fork's messages","Each fork has its own session ID and its own copy of the history."],
+["Forking drops earlier tool results, so each fork is guessing what the code contains","A fork starts with a copy of the original history, including the analysis."],
+["Forking runs one branch at a time, so the second fork began before the first finished","There is no such rule. The clash comes from the shared folder."]],
+rule:"Sessions store the conversation, not the filesystem. Isolate both when branches write files."},
+
+{id:"H11",d:1,t:"1.7",sdk:1,doc:"sessions",q:"A web app runs a `query()` call for each message with `continue_conversation=True`. It worked with one tester. With several users, replies mention other people's orders. What is the right fix?",
+o:[["Save each user's `session_id` and pass it as `resume` on that user's next call","`continue` picks the most recent session in the folder, whoever owns it. `resume` names the exact session."],
+["Add `fork_session=True`, so that each call gets a separate session of its own","It would still branch from the most recent session, so it would copy another user's history."],
+["Tell the agent in its system prompt to ignore orders from any other customers","The other user's data is already in context. This is a privacy failure that a prompt cannot fix."],
+["Run `/compact` after every reply, so that older customers' details are removed","Compaction summarises. It does not separate users, and details can survive in the summary."]],
+rule:"`continue` means 'the latest one here'. With more than one conversation, track IDs and use `resume`."},
+
+/* ---------- Domain 2 ---------- */
+{id:"H12",d:2,t:"2.1",q:"Two tools, `search_orders` and `search_invoices`, have long, accurate descriptions. Logs show that 90% of wrong calls are questions about refund status, which both descriptions mention. What is the best first step?",
+o:[["State in both descriptions which tool owns refund status, and name the other tool","The evidence points to one overlap. A clear boundary on both sides fixes it at the source, at almost no cost."],
+["Shorten both of the descriptions, so that the main purpose of each tool stands out","Length is not the problem. Shorter text could still leave refund status claimed by both."],
+["Add a small classifier that reads each question and picks the tool before Claude does","This is new infrastructure for a problem that two sentences can fix."],
+["Merge the two tools into one tool that searches the orders and the invoices together","This hides the ambiguity inside a broader tool and disrupts the many calls that already work."]],
+rule:"Good descriptions can still overlap. Use the logs to find the contested case and assign it to one tool."},
+
+{id:"H13",d:2,t:"2.2",sdk:1,doc:"custom-tools",q:"With this Agent SDK tool, the agent tells customers 'you have no orders' during database outages. What should the `except` branch do?",
+code:`@tool("list_orders", "List a customer's orders", {"customer_id": str})
+async def list_orders(args):
+    try:
+        rows = await db.orders(args["customer_id"])
+        return {"content": [{"type": "text", "text": json.dumps(rows)}]}
+    except DatabaseError:
+        return {"content": [{"type": "text", "text": "[]"}]}`,
+o:[["Return `is_error: True` with the failure type and whether a retry may help","Claude can now tell an outage from an empty result, and has what it needs to retry or explain."],
+["Return `[]` together with a sentence that asks Claude to be careful with it","The result is still marked as a success. A vague hint leaves Claude guessing."],
+["Raise the exception again, so that the SDK stops the agent loop immediately","It does not stop the loop. The SDK turns it into an error result holding the raw message, which gives Claude less to act on."],
+["Return the full stack trace as normal text, so that Claude can diagnose it","It is still not flagged as an error, and internal details could reach the customer."]],
+rule:"'I found nothing' and 'I could not look' must never look the same."},
+
+{id:"H14",d:2,t:"2.3",sdk:1,q:"An extraction agent sends `tool_choice: {\"type\": \"any\"}` on every request. Its loop ends on `end_turn`. Extractions are correct, but every run continues until it hits the safety cap. What is the cause?",
+o:[["Claude must call a tool every time, so it can never finish. Use `auto` after extraction","`any` forbids a plain text answer, so `end_turn` is never reached. Force the call only while you need it."],
+["Claude cannot see the earlier results. Send the full message history on each request","Then the extractions would repeat or fail. Here they are correct, and only the ending is wrong."],
+["Claude is unsure which tool to pick. Force one specific tool on each of the requests","This also makes a call compulsory every time, so the loop still cannot end."],
+["Claude needs more room to answer. Raise `max_tokens` so it can write a final summary","A token limit would show up as `stop_reason: max_tokens`, not as endless tool calls."]],
+rule:"A forced `tool_choice` applies to the whole request. Force it for the step that needs it, then go back to `auto`.",
+note:"The newest models (such as Claude Opus 5.6) reject `any` and forced tools with a 400 error. There you use `auto` with strict tools, or structured outputs. The exam guide still tests `any`."},
+
+{id:"H15",d:2,t:"2.3",sdk:1,doc:"permissions",q:"An unattended agent in a container has `allowed_tools=[\"Read\", \"Grep\"]` and `permission_mode=\"bypassPermissions\"`. The logs show it running Bash. The mode has to stay. How do you make sure it never runs Bash?",
+o:[["Add `disallowed_tools=[\"Bash\"]`, which removes Bash whatever the mode is","A bare name in `disallowed_tools` takes the tool out of Claude's context, and deny rules still apply in this mode."],
+["Add a `canUseTool` callback that returns a denial for every Bash request","In this mode, nearly all calls are approved before the callback is consulted."],
+["Add `Glob` to `allowed_tools`, so that Claude has less need to use Bash","This may reduce Bash use, but Bash stays available and approved."],
+["Add 'use only Read and Grep' to the system prompt of the unattended agent","A prompt lowers the odds. 'Never' needs enforcement."]],
+rule:"`allowed_tools` means 'no need to ask'. It does not mean 'only these'. To block a tool, use `disallowed_tools`."},
+
+{id:"H16",d:2,t:"2.4",q:"An MCP server gives an operations agent 300 runbooks. The agent wastes many calls finding out which ones exist, and it must also be able to start one. How should the server expose this?",
+o:[["The runbook catalogue as a resource, and starting a runbook as a tool","The catalogue is information to read, so a resource avoids blind searching. Starting one is an action, so it is a tool."],
+["The runbook catalogue as a tool, and starting a runbook as a resource","This is reversed. Resources are for reading and should not trigger actions."],
+["Each of the 300 runbooks as its own tool with a detailed description","300 tools would harm tool selection and fill the context."],
+["Both as one tool with a free-text field that says what the agent wants","A vague multi-purpose tool is harder to select, validate and secure."]],
+rule:"Resources are for reading what exists. Tools are for doing something."},
+
+{id:"H17",d:2,t:"2.4",sdk:1,doc:"custom-tools",q:"Under `dontAsk`, every call to this custom tool is denied. What is wrong?",
+code:`server = create_sdk_mcp_server(name="billing-tools", tools=[get_invoice])
+options = ClaudeAgentOptions(
+    mcp_servers={"billing": server},
+    allowed_tools=["mcp__billing-tools__get_invoice"],
+    permission_mode="dontAsk")`,
+o:[["The allowed name must use the `mcp_servers` key: `mcp__billing__get_invoice`","The middle part of the name comes from the dictionary key, not from the server's `name`. The entry matches nothing, so `dontAsk` denies the call."],
+["The allowed name must be the plain function name: `get_invoice`","MCP tools always have the full `mcp__server__tool` name in permission rules."],
+["The server must be listed in `.mcp.json` before the SDK will trust it","In-process servers are passed in code. `.mcp.json` is for shared project servers."],
+["The mode must be `bypassPermissions`, because `dontAsk` blocks MCP tools","`dontAsk` runs anything that is properly pre-approved. Bypassing would also approve everything else."]],
+rule:"The name is `mcp__<key in mcp_servers>__<tool>`. A rule that matches nothing fails silently."},
+
+{id:"H18",d:2,t:"2.5",q:"You must find every use of `calculateTax`. Grep finds three callers, but the team says there are dozens. A wrapper module re-exports it under other names. What should you do next?",
+o:[["Read the wrapper to list the exported names, then Grep for each of those names","The missing callers use the aliases. Learn the names first and then search for them all."],
+["Use Glob to list the files whose names include `tax`, then Read each one of them","Callers can be in any file. File names say nothing about what the code calls."],
+["Read every file in the repository, so that no indirect caller can be missed","This fills the context with irrelevant code and makes later reasoning worse."],
+["Run Grep for `calculateTax` again with the case-insensitive option turned on","The aliases are different names, not different capitalisation."]],
+rule:"To trace through wrappers, list the exported names first and then Grep each one."},
+
+/* ---------- Domain 3 ---------- */
+{id:"H19",d:3,t:"3.1",q:"A team has three requirements: Claude must never read `.env`, the linter must run after every edit, and small functions are preferred. Which set of mechanisms fits, in that order?",
+o:[["A deny permission rule, a hook, and a line in `CLAUDE.md`","A prohibition gets a permission rule, an action that must always run gets a hook, and a preference gets `CLAUDE.md`."],
+["A line in `CLAUDE.md`, a hook, and a deny permission rule","A line in `CLAUDE.md` cannot guarantee 'never', and a permission rule cannot express a style preference."],
+["A hook, a line in `CLAUDE.md`, and a path-specific rule","A line in `CLAUDE.md` will sometimes be missed, so the linter would not run after every edit."],
+["A path-specific rule, a skill, and a line in `CLAUDE.md`","Path rules are only guidance, and a skill runs only when it is invoked."]],
+rule:"Prohibition: permission rule. Must run every time: hook. Preference: `CLAUDE.md`."},
+
+{id:"H20",d:3,t:"3.1",sdk:1,doc:"claude-code-features",q:"In the Claude Code CLI, the team's conventions are followed. An Agent SDK service working on the same repository ignores them. Its options are `setting_sources=[\"user\"]` and a `cwd` at the repository root. What is the best fix?",
+o:[["Add `\"project\"` to `setting_sources`, so that the project's `CLAUDE.md` is loaded","An explicit list loads only what it names. Here project settings, `CLAUDE.md`, rules and project skills are all left out."],
+["Copy the conventions into `~/.claude/CLAUDE.md` on the machine running the service","It would load, but now there are two copies to keep in step, and one of them is outside git."],
+["Paste the conventions into the prompt of every request that the service sends","This works until the conventions change. The file already exists and only needs loading."],
+["Set `setting_sources=[]`, so that the SDK goes back to its default of loading all","An empty list loads none of them. Leaving the option out is what gives the default."]],
+rule:"Leaving `setting_sources` out loads user, project and local. Once you set it, you get exactly what you list."},
+
+{id:"H21",d:3,t:"3.2",q:"A 600-line incident procedure is used about once a week. It prints thousands of log lines, and only the conclusion matters afterwards. Where should it live?",
+o:[["In a project skill with `context: fork` in its frontmatter","It loads only when needed, the noisy output stays in a separate context, and the team shares it through git."],
+["In a project skill with `argument-hint` in its frontmatter","A skill is right, but a hint only shows expected inputs. The logs would still flood the main conversation."],
+["In a `.claude/rules/` file without any `paths` pattern set","Without `paths`, it loads in every session: 600 lines for a weekly task."],
+["In the project's `CLAUDE.md`, under an incident heading","This is always loaded and does nothing about the log output."]],
+rule:"Two questions: how often is it needed (skill or `CLAUDE.md`), and how noisy is it (`context: fork`)?"},
+
+{id:"H22",d:3,t:"3.3",q:"Database migrations sit in 12 different services and share one set of conventions. Separately, everything inside `packages/payments` follows its own rules. Which setup is the most maintainable?",
+o:[["A rule with a `paths` pattern for migrations, and a `CLAUDE.md` in the payments folder","A file type spread over many folders suits a path rule. One self-contained area suits a directory `CLAUDE.md`."],
+["A `CLAUDE.md` in each of the 12 migration folders, and another in the payments folder","Twelve copies of the same conventions will drift apart."],
+["A section for migrations and a section for payments, both in the root `CLAUDE.md`","Both would load in every session, even when neither area is being touched."],
+["A skill for migrations and a skill for payments, each invoked before editing begins","Conventions should apply automatically. A skill can be forgotten."]],
+rule:"Scattered file type: path rule. One self-contained area: directory `CLAUDE.md`."},
+
+{id:"H23",d:3,t:"3.4",q:"A stack trace points to one line. To fix it properly, you must change a public function used by 30 callers in four packages, and there are two reasonable new signatures. How should you start?",
+o:[["In plan mode, to compare the two signatures and map the effect on the callers","The bug is easy to locate, but the change is not small. Wide impact and more than one valid approach both call for planning."],
+["In direct execution, because the stack trace already shows exactly what to fix","The trace shows where it fails. It does not settle which signature to use or what will break."],
+["In direct execution, moving to plan mode if the callers turn out to be difficult","You already know there are 30 callers and two options. Waiting to discover it means rework."],
+["In two forked sessions, each of which implements one of the signatures in full","Building both across 30 callers costs far more than comparing them on paper first."]],
+rule:"Judge the size of the change, not the size of the bug."},
+
+{id:"H24",d:3,t:"3.5",q:"Testing shows three problems: dates are parsed wrongly, time zones shift those same dates, and a CSV header has a typo. How should you give this feedback to Claude?",
+o:[["The two date problems together in one message, then the typo separately","The date problems interact, so a fix for one can break the other. The typo is independent."],
+["All three problems in three separate messages, starting with the simplest","Fixing parsing without knowing about time zones is likely to cause rework."],
+["Only the parsing problem, as the other two may then resolve themselves","A header typo cannot be fixed by date parsing, and you already have evidence of all three."],
+["A general message that the export is wrong, so that Claude can investigate","You have specific findings. Withholding them wastes a cycle."]],
+rule:"Send interacting problems together in detail. Send independent problems one at a time."},
+
+{id:"H25",d:3,t:"3.6",q:"A CI review must run unattended, return findings that a script can parse, stop at a spending limit, and add your security focus while keeping Claude Code's default behaviour. Which flags do you need besides `-p`?",
+o:[["`--output-format json`, `--json-schema`, `--max-budget-usd`, `--append-system-prompt`","These cover the parseable structure, the spending cap, and extra instructions on top of the default prompt."],
+["`--output-format json`, `--json-schema`, `--max-budget-usd`, `--system-prompt`","`--system-prompt` replaces the default prompt, so you lose the behaviour you wanted to keep."],
+["`--output-format json`, `--json-schema`, `--max-turns`, `--append-system-prompt`","`--max-turns` limits turns, not spending. A few expensive turns could still exceed the budget."],
+["`--batch`, `--json-schema`, `--max-budget-usd`, `--append-system-prompt`","`--batch` is an invented flag, and the JSON output format is missing."]],
+rule:"Append adds and `--system-prompt` replaces. Turns and dollars are separate limits."},
+
+{id:"H26",d:3,t:"3.6",sdk:1,doc:"structured-outputs",q:"A CI job uses the Agent SDK with `output_format` set to a JSON schema. Some pull requests show 'no issues found' although the review never finished. Which change fixes this?",
+code:`if isinstance(message, ResultMessage):
+    findings = (message.structured_output or {}).get("findings", [])
+    publish(findings)   # an empty list shows "no issues found"`,
+o:[["Publish only if `subtype` is `success`, `is_error` is false and output is present","Any other combination means the review did not finish. Mark the check as failed, not as clean."],
+["Publish only if `findings` has at least one entry, and otherwise skip publishing","Clean pull requests would never get a result, and failures would still be invisible."],
+["Make `findings` a required field with at least one entry in the JSON schema","This pushes Claude to invent an issue for clean code. Failed runs would still have no output."],
+["Parse the findings from the text of the final assistant message as a fallback","An unfinished review may have no such text, and parsing prose gives up validation."]],
+rule:"Never let a default value turn a failure into a clean result. Even `success` can come with `is_error` set."},
+
+/* ---------- Domain 4 ---------- */
+{id:"H27",d:4,t:"4.1",q:"A reviewer keeps flagging swallowed exceptions in your retry helpers, where they are intentional. Real cases elsewhere matter. Which instruction is best?",
+o:[["'Flag a swallowed exception unless it is logged, re-raised or inside a retry helper'","It names the condition and the exception to it, so harmless cases drop out and real ones stay."],
+["'Flag a swallowed exception only if you are highly confident that it is a real bug'","Claude can be confident and still wrong. The prompt never says what makes a case acceptable."],
+["'Be conservative with swallowed exceptions, as many of them are intentional here'","'Conservative' and 'many' are vague. Real bugs will be dropped along with the noise."],
+["'Do not flag swallowed exceptions, because this codebase uses them intentionally'","This removes the noise and also every real finding."]],
+rule:"Describe the acceptable case precisely. Do not ask for caution or confidence."},
+
+{id:"H28",d:4,t:"4.2",q:"You add three few-shot examples to a bug-triage prompt. The format becomes perfect, but now almost every bug is rated 'medium'. All three examples were rated 'medium'. What should you do?",
+o:[["Replace them with examples at different severities, including borderline cases","Claude copied a pattern you did not intend. Varied, borderline examples with reasons teach where the lines are."],
+["Add ten more examples rated 'medium', so that the format becomes even stronger","The format is already right. This strengthens the bias."],
+["Remove all of the examples and describe the output format in the prompt instead","You would lose the consistent format without teaching severity."],
+["Keep the examples and add a line that tells Claude to use the full severity range","This asks for variety for its own sake and does not define any level."]],
+rule:"Examples teach everything they have in common, including what you did not mean to teach."},
+
+{id:"H29",d:4,t:"4.3",sdk:1,q:"An extraction tool uses `strict: true`. For very long contracts, the `clauses` array is cut short or missing, and the code saves it anyway. The logs show `stop_reason: \"max_tokens\"`. What is the right fix?",
+o:[["Check `stop_reason` before using the input, then retry with more room or smaller chunks","The schema guarantee holds only when the response completes. Here it was cut off, so the partial input must not be used."],
+["Make `clauses` optional in the schema, so that the shortened outputs pass validation","This makes incomplete data look valid."],
+["Retry the same request unchanged, because strict mode will eventually return it all","The same limit would cut the output off again."],
+["Tell Claude to keep every clause brief, so that long contracts fit the current limit","You would lose contract detail, and a longer contract would still be cut off."]],
+rule:"Strict schemas protect the structure of a completed response. Always check `stop_reason` first."},
+
+{id:"H30",d:4,t:"4.3",q:"In scanned contracts, `payment_terms` may be present, absent or unreadable. Reviewers must be sent only the unreadable ones. Which schema design works best?",
+o:[["A nullable value plus a status enum: `found`, `absent` or `unclear`","The value can honestly be empty, and the status says why. You can route on `unclear`."],
+["A nullable value that is null whenever the terms are not available","Null would mean both absent and unreadable, so you could not route them differently."],
+["A required string, with an instruction to write 'N/A' if it is missing","This mixes data with status in free text, and a required field invites invention."],
+["A required string plus a confidence score between zero and one hundred","The score is uncalibrated and does not separate absent from unreadable."]],
+rule:"If two kinds of 'empty' lead to different actions, the schema must tell them apart."},
+
+{id:"H31",d:4,t:"4.4",q:"One invoice fails validation twice over: the date is in the wrong format, and `po_number` is missing. You check the invoice, and it contains no PO number. `po_number` is nullable. What should happen?",
+o:[["Retry with the specific date error, and accept null for the PO number with a flag","The date is in the document, so a targeted retry can fix it. The PO number is not, so no retry can."],
+["Retry with both errors, and keep retrying until both of the fields pass validation","Pressing for a value that does not exist wastes calls and encourages invention."],
+["Send the invoice to a person, because two failures show that it is unreliable","The date error is easy to fix automatically. Two unrelated errors do not make the document unreliable."],
+["Retry with a general message that the output was invalid and should be corrected","Without the specific error, Claude has to guess what to change."]],
+rule:"Sort errors before retrying. Wrong format: retry with the specific error. Not in the source: null and a flag."},
+
+{id:"H32",d:4,t:"4.5",q:"Results are due 36 hours after a document arrives. A batch can take up to 24 hours, and your own checks take 4 hours after that. What is the longest submission interval that always meets the deadline?",
+o:[["Every 8 hours","A document can wait one full interval: 8 + 24 + 4 = 36 hours, which just meets the deadline."],
+["Every 4 hours","4 + 24 + 4 = 32 hours. It is safe, but it is not the longest."],
+["Every 12 hours","12 + 24 = 36 hours leaves no time for your 4 hours of checks. The total is 40."],
+["Every 16 hours","16 + 24 + 4 = 44 hours, which misses the deadline."]],
+rule:"Worst case = interval + 24 hours + everything you do afterwards."},
+
+{id:"H33",d:4,t:"4.5",sdk:1,q:"After a batch run, some summaries are attached to the wrong tickets, and the script occasionally crashes. What needs to change?",
+code:`results = client.messages.batches.results(batch.id)
+for ticket, entry in zip(tickets, results):
+    save(ticket.id, entry.result.message.content)`,
+o:[["Match on `entry.custom_id`, and check `entry.result.type` before reading the message","Results can come back in any order, and errored or expired entries have no message. This fixes both faults."],
+["Sort the results by their creation time, and wrap the `save` call in a `try` block","Time does not map results to tickets, and swallowing the error hides failed requests."],
+["Send the tickets in smaller batches, and wait for each batch before the next one","Order is not guaranteed in a small batch either, and individual requests can still fail."],
+["Ask Claude to repeat the ticket ID in its summary, and match on the ID in the text","This relies on generated text when the API already returns an exact key. Failed entries would still crash."]],
+rule:"Never match batch results by position. Use `custom_id`, and expect some entries to fail."},
+
+{id:"H34",d:4,t:"4.6",q:"A separate Claude instance reviews generated code. To give it 'full context', you include the author session's whole transcript. It rarely disagrees with the author. What should you change?",
+o:[["Give it the code change, the requirements and the criteria, but not the reasoning","The transcript carries over the author's assumptions. Without it, the reviewer has to judge the code itself."],
+["Give it the transcript and an instruction to be far more critical of the author","It would still read the author's justifications first. Tone does not remove the bias."],
+["Give it the transcript in a summary, so that the main decisions are easier to see","A summary is an even stronger statement of the author's conclusions."],
+["Give the review back to the author session, because it understands the code best","That session is the least likely to question its own reasoning."]],
+rule:"Independence comes from what the reviewer has not seen, not just from opening a new session."},
+
+/* ---------- Domain 5 ---------- */
+{id:"H35",d:5,t:"5.1",sdk:1,doc:"agent-loop",q:"A long-running SDK agent is told in its first prompt to report all amounts in AUD with a ledger ID. After a `compact_boundary` message appears, it stops doing so. What is the best fix?",
+o:[["Put the convention in the project's `CLAUDE.md` and load project settings","Compaction summarises early messages, so details can vanish. `CLAUDE.md` content is sent with every request."],
+["Put the convention in capital letters at the start of the first prompt","It is still an early message and will still be summarised."],
+["Use a `PreCompact` hook to archive the full transcript to disk beforehand","This is useful for audit, but an archive on disk does not put the rule back into context."],
+["Raise `max_turns`, so that the agent reaches the compaction point later on","Compaction depends on context size, not on the turn limit."]],
+rule:"Lasting rules belong in a place that is sent every time, not in the conversation history."},
+
+{id:"H36",d:5,t:"5.2",q:"A customer writes: 'This is ridiculous. It's the third broken kettle!' A sentiment tool scores the anger at 0.91. Policy clearly covers a free replacement. They have not asked for a person. What should the agent do?",
+o:[["Acknowledge the frustration, offer the replacement, and transfer them if they ask","The agent can solve this within policy. Anger alone does not mean the case is beyond it."],
+["Transfer them at once, because a score of 0.91 shows that the customer is very angry","Sentiment does not measure complexity. This delays a fix that is available now."],
+["Ask whether they would prefer a person before mentioning that a replacement is due","It adds a step and holds back the solution they need."],
+["Send the replacement without comment, because the policy already covers the problem","It solves the fault but ignores what they said, and does not confirm that they want another kettle."]],
+rule:"Escalate on an explicit request, a policy gap or no progress. Do not escalate on a sentiment score."},
+
+{id:"H37",d:5,t:"5.3",q:"A search subagent has five sources to check. Two time out, even after its own retries. The other three give useful findings. What should it return to the coordinator?",
+o:[["The findings, the two failed sources with error type and attempts, and alternatives","The coordinator can use the good work, decide whether to try elsewhere, and state the gap in the report."],
+["The findings from the three sources, marked as a complete and successful search","This hides the gap, so the report would claim coverage it does not have."],
+["An error saying that the search failed, so that the coordinator starts it again","This discards three good results and repeats retries that have already failed."],
+["The findings, with a general note that some of the sources were not available","This is honest but too vague. The coordinator cannot tell which sources failed or whether to retry."]],
+rule:"Return what worked, what failed, what was tried and what could be tried next."},
+
+{id:"H38",d:5,t:"5.4",q:"Subagents explore a large codebase in parallel, but each returns a 4,000-line report. The coordinator's context fills up, and it starts to forget earlier findings. What is the best change?",
+o:[["Each subagent saves its details to a file and returns a short summary with the path","The coordinator keeps the overview, and the detail can still be read when needed."],
+["Each subagent returns the same report, and the coordinator runs `/compact` after each","The context still takes in every report, and compaction may drop the details that matter."],
+["The coordinator explores the codebase itself, so that no reports need to be returned","It would then hold every file and search result, which is far more than the reports."],
+["The coordinator moves to a model with a larger context window for the longer reports","More space delays the problem. It does not make attention to the middle any better."]],
+rule:"Subagents help only if they return less than they read. Pass summaries and store the details."},
+
+{id:"H39",d:5,t:"5.5",q:"You need 97% accuracy to skip human review. On labelled data, extractions with confidence above 0.9 are 98% correct for invoices but 81% correct for handwritten receipts. What should you do?",
+o:[["Automate invoices above 0.9, and keep reviewing receipts until a threshold reaches 97%","The same score means different things for each type. Set thresholds by type, using labelled data."],
+["Automate both types above 0.9, because the combined accuracy is likely to be over 97%","A combined figure hides a type where about one in five is wrong."],
+["Automate both types above 0.95, because a stricter limit will make the receipts safe","Nothing shows that 0.95 is enough for receipts. That needs to be measured."],
+["Automate neither type, because the receipts show that confidence cannot be trusted","For invoices, the score has been checked against labelled data and meets the target."]],
+rule:"Calibrate for each segment. A threshold proven on one type tells you nothing about another."},
+
+{id:"H40",d:5,t:"5.6",q:"Two reliable surveys from the same year disagree: 22% and 58% of firms 'use AI'. The first counts production systems only. The second includes pilots. What should the report say?",
+o:[["Both figures, with their sources and what each survey counted as 'using AI'","The figures measure different things. With the definitions shown, both are useful and there is no contradiction."],
+["Both figures, labelled as a contradiction that needs further research","The cause is already known. Calling it a contradiction misleads the reader."],
+["Only the 22% figure, because production use is the stricter definition","This drops a valid finding and hides a choice the reader should know about."],
+["A range of 22% to 58%, because the true figure must lie between the two","A range suggests uncertainty about one quantity. These are two different quantities."]],
+rule:"Before calling it a conflict, compare dates, definitions and methods. Then keep both, with attribution."}
+];
+
+const $=id=>document.getElementById(id), KEY="ccar-hard-quiz-v1";
+const byId=Object.fromEntries(BANK.map(q=>[q.id,q]));
+const FILTERS=[["all","All questions"],["sdk","SDK questions"],...Object.entries(DOMAINS).map(([k,v])=>["d"+k,`Domain ${k}: ${v}`]),["missed","Questions I missed"]];
+let S={filter:"all",items:[],i:0,missed:[]}, picked=null;
+
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const match=(q,f)=>f==="all"||(f==="sdk"?!!q.sdk:f==="missed"?S.missed.includes(q.id):"d"+q.d===f);
+function start(filter){
+  S.filter=filter;S.i=0;picked=null;
+  S.items=shuffle(BANK.filter(q=>match(q,filter))).map(q=>({id:q.id,perm:shuffle([0,1,2,3]),ans:null}));
+  save();render();
+}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)rich(e,text);return e}
+/* `code` spans only; everything goes in as text, never as HTML */
+function rich(e,text){String(text).split("`").forEach((p,i)=>{if(!p)return;if(i%2){const c=document.createElement("code");c.textContent=p;e.append(c)}else e.append(p)})}
+function button(label,fn,primary){const b=el("button",primary?"primary":"",label);b.onclick=fn;return b}
+
+function render(focus){
+  $("filter").replaceChildren(...FILTERS.map(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=`${l} (${BANK.filter(q=>match(q,v)).length})`;return o}));
+  $("filter").value=S.filter;
+  const done=S.items.filter(x=>x.ans!=null), right=done.filter(x=>x.ans===0).length;
+  $("bar").max=S.items.length||1;$("bar").value=done.length;
+  $("status").textContent=S.items.length?`${done.length} of ${S.items.length} answered, ${right} correct`:"";
+  const view=$("view");view.replaceChildren();
+  if(!S.items.length)return view.append(el("div","card","No missed questions. Choose another set above."));
+  if(S.i>=S.items.length)return summary(view,done,right);
+  const it=S.items[S.i],q=byId[it.id],answered=it.ans!=null;
+  const card=el("div","card");
+  card.append(el("div","soft",`Question ${S.i+1} of ${S.items.length} · Domain ${q.d}: ${DOMAINS[q.d]}${q.sdk?" · SDK":""}`));
+  const h=el("h2","",q.q);h.id="question";h.tabIndex=-1;card.append(h);
+  if(q.code){const p=el("pre"),c=el("code");c.textContent=q.code;p.tabIndex=0;p.append(c);card.append(p)}
+  const group=el("div");group.setAttribute("role","radiogroup");group.setAttribute("aria-labelledby","question");
+  it.perm.forEach((n,k)=>{
+    const b=el("button","opt"+(answered?(n===0?" right":n===it.ans?" wrong":""):""));
+    b.dataset.n=n;b.setAttribute("role","radio");b.setAttribute("aria-checked",String((answered?it.ans:picked)===n));b.disabled=answered;
+    b.append(el("b","","ABCD"[k]),el("span","",q.o[n][0]));
+    b.onclick=()=>pick(n);group.append(b)});
+  card.append(group);
+  const act=el("div","row actions");
+  if(!answered){const b=button("Check answer",check,true);b.id="go";b.disabled=picked==null;act.append(b,button("Skip for now",skip))}
+  card.append(act);view.append(card);
+  if(answered)view.append(explain(q,it));
+  if(focus==="q"){h.focus({preventScroll:true});scrollTo(0,0)}
+  if(focus==="x"){const x=$("explain");x.focus({preventScroll:true});x.scrollIntoView({block:"nearest"})}
+}
+function pick(n){picked=n;document.querySelectorAll(".opt").forEach(b=>b.setAttribute("aria-checked",String(+b.dataset.n===n)));$("go").disabled=false}
+function check(){
+  const it=S.items[S.i];if(picked==null||it.ans!=null)return;
+  it.ans=picked;picked=null;
+  S.missed=S.missed.filter(x=>x!==it.id);if(it.ans!==0)S.missed.push(it.id);
+  save();render("x");
+}
+function skip(){const [it]=S.items.splice(S.i,1);S.items.push(it);picked=null;save();render("q")}
+function next(){S.i++;picked=null;save();render("q")}
+const letter=(it,n)=>"ABCD"[it.perm.indexOf(n)];
+function explain(q,it){
+  const ok=it.ans===0,c=el("section","card");c.id="explain";c.tabIndex=-1;c.setAttribute("aria-label","Explanation");
+  c.append(el("div","verdict "+(ok?"y":"n"),ok?"Correct":`Not quite. The answer is ${letter(it,0)}.`));
+  c.append(el("h3","",`Why ${letter(it,0)} is right`),el("p","",q.o[0][1]),el("h3","","Why the others are wrong"));
+  const dl=el("dl");it.perm.filter(n=>n).forEach(n=>dl.append(el("dt","",`${letter(it,n)}${n===it.ans?" (your answer)":""}`),el("dd","",q.o[n][1])));c.append(dl);
+  const r=el("div","rule");r.append(el("strong","","Rule to remember"),el("p","",q.rule));c.append(r);
+  if(q.note)c.append(el("h3","","Exam and product differ"),el("p","",q.note));
+  const src=el("p","soft",`${q.id} · Task ${q.t}`);
+  if(q.doc){const a=el("a","","Agent SDK docs");a.href=DOC+q.doc;a.target="_blank";a.rel="noopener";src.append(" · ",a)}
+  c.append(src);
+  const act=el("div","row actions");act.append(button(S.i+1<S.items.length?"Next question":"See results",next,true));c.append(act);
+  return c;
+}
+function summary(view,done,right){
+  const c=el("div","card"),h=el("h2","",`You scored ${right} of ${done.length} (${Math.round(100*right/done.length)}%)`);h.tabIndex=-1;c.append(h);
+  const t=el("table"),row=(a,b,tag="td")=>{const r=el("tr");r.append(el(tag,"",a),el(tag,"",b));t.append(r)};
+  const group=(label,f)=>{const x=done.filter(i=>f(byId[i.id]));if(x.length)row(label,`${x.filter(i=>i.ans===0).length} of ${x.length}`)};
+  row("Area","Correct","th");
+  Object.entries(DOMAINS).forEach(([k,v])=>group(`Domain ${k}: ${v}`,q=>q.d===+k));group("SDK questions, across domains",q=>!!q.sdk);
+  c.append(t,el("p","soft","This is a raw percentage, not Anthropic's scaled score."));
+  const miss=done.filter(x=>x.ans!==0),act=el("div","row actions");
+  if(miss.length){
+    c.append(el("h3","","Rules to review"));const dl=el("dl");
+    miss.forEach(x=>{const q=byId[x.id];dl.append(el("dt","",`${q.id}, task ${q.t}`),el("dd","",q.rule))});c.append(dl);
+    act.append(button("Practise the ones I missed",()=>start("missed"),true));
+    const b=button("Copy rows for my mistake log",async()=>{
+      const d=new Date(),date=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
+      const text=miss.map(x=>{const q=byId[x.id];return `| ${date} | ${q.id} | ${q.t} | | ${q.rule} |`}).join("\n");
+      try{await navigator.clipboard.writeText(text);b.textContent="Copied"}
+      catch{const a=el("textarea");a.value=text;a.rows=6;a.style.width="100%";c.append(a);a.select()}});
+    act.append(b);
+  }
+  c.append(act);view.append(c);h.focus({preventScroll:true});scrollTo(0,0);
+}
+$("filter").onchange=e=>start(e.target.value);
+$("restart").onclick=()=>start(S.filter);
+addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||/^(SELECT|TEXTAREA|A)$/.test(e.target.tagName))return;
+  const it=S.items[S.i];if(!it)return;
+  const k="abcd".indexOf(e.key.toLowerCase());
+  if(e.key.length===1&&k>=0&&it.ans==null)return pick(it.perm[k]);
+  if(e.key==="Enter"&&(e.target.tagName!=="BUTTON"||e.target.classList.contains("opt"))){
+    if(it.ans!=null){e.preventDefault();next()}else if(picked!=null){e.preventDefault();check()}}
+});
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items.length&&s.items.every(x=>byId[x.id])&&Array.isArray(s.missed))S=s}catch{}
+S.items.length?render():start("all");
+</script>
+</body>
+</html>
