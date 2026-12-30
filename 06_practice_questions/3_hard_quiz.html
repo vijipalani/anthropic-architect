@@ -62,7 +62,7 @@ const DOMAINS={1:"Agentic architecture",2:"Tools and MCP",3:"Claude Code",4:"Pro
 const SCENARIOS={sup:"Customer support agent",code:"Code generation",res:"Multi-agent research",dev:"Developer productivity",ci:"Claude Code in CI",ext:"Data extraction"};
 const DOC="https://code.claude.com/docs/en/agent-sdk/";
 /* o: options as [text, why]. The FIRST option is always the correct one; they are shuffled on screen.
-   s: exam scenario. sdk: SDK question, always with a code snippet. doc: page checked in the Agent SDK docs. note: where the exam guide and the product differ. */
+   s: exam scenario. x: SDK detail that goes beyond the exam guide. sdk: SDK question, always with a code snippet. doc: page checked in the Agent SDK docs. note: where the exam guide and the product differ. */
 const BANK=[
 /* ---------- Domain 1 ---------- */
 {id:"H1",s:"sup",d:1,t:"1.1",sdk:1,q:"This Messages API loop works until Claude requests two order lookups in one response. The next request then fails with a 400 error. Which fix is correct and keeps the lookups concurrent?",
@@ -78,7 +78,7 @@ o:[["Run every `tool_use` block and return all the results together in one user 
 ["Set `disable_parallel_tool_use` so that Claude requests one lookup in each response","This avoids the error but makes the lookups sequential. The question asks you to keep them concurrent."]],
 rule:"One assistant turn with N tool requests needs one user turn with N matching results."},
 
-{id:"H2",s:"ci",d:1,t:"1.1",sdk:1,doc:"agent-loop",q:"This nightly Agent SDK job crashes on large repositories, and the work done so far is lost. What is the best change?",
+{id:"H2",x:1,s:"ci",d:1,t:"1.1",sdk:1,doc:"agent-loop",q:"This nightly Agent SDK job crashes on large repositories, and the work done so far is lost. What is the best change?",
 code:`async for message in query(
         prompt=AUDIT_PROMPT,
         options=ClaudeAgentOptions(max_turns=4)):
@@ -128,7 +128,7 @@ o:[["Set `tools=[\"Read\", \"Grep\", \"Glob\"]` in the reviewer's own `AgentDefi
 rule:"Restrict a subagent by taking the tool away, not by asking it to behave.",
 note:"The exam guide calls the spawning tool `Task`. Current SDK versions call it `Agent`. In the exam, answer with `Task`."},
 
-{id:"H6",s:"sup",d:1,t:"1.4",sdk:1,doc:"permissions",q:"Refunds over $500 need approval, and small refunds must stay automatic. In testing, a $900 refund goes through and the callback never runs. What should you do?",
+{id:"H6",x:1,s:"sup",d:1,t:"1.4",sdk:1,doc:"permissions",q:"Refunds over $500 need approval, and small refunds must stay automatic. In testing, a $900 refund goes through and the callback never runs. What should you do?",
 code:`async def approve(tool_name, tool_input, context):
     if tool_name == "mcp__pay__refund" and tool_input["amount"] > 500:
         return PermissionResultDeny(message="Needs approval")
@@ -144,7 +144,7 @@ o:[["Move the amount check into a `PreToolUse` hook that denies refunds above $5
 ["Add the $500 limit to the tool description so that Claude asks for approval first","Descriptions guide tool choice. They cannot guarantee a financial control."]],
 rule:"`canUseTool` is the last step, for calls nothing else has decided. A check that must always run belongs in `PreToolUse`."},
 
-{id:"H7",s:"dev",d:1,t:"1.5",sdk:1,doc:"hooks",q:"Claude requests a Bash command that matches all three of these hooks. What happens?",
+{id:"H7",x:1,s:"dev",d:1,t:"1.5",sdk:1,doc:"hooks",q:"Claude requests a Bash command that matches all three of these hooks. What happens?",
 code:`options = ClaudeAgentOptions(hooks={"PreToolUse": [
     HookMatcher(matcher="Bash", hooks=[team_rule]),      # returns "allow"
     HookMatcher(matcher="Bash", hooks=[cost_rule]),      # returns "ask"
@@ -156,7 +156,7 @@ o:[["The call is blocked, because the most restrictive decision wins in any orde
 ["The call fails with a configuration error, because the hook decisions conflict","Conflicting decisions are expected and are resolved by priority."]],
 rule:"Hooks run in parallel and `deny` always wins, so write each hook to stand on its own."},
 
-{id:"H8",s:"code",d:1,t:"1.5",sdk:1,doc:"hooks",q:"This `PreToolUse` hook should redirect Write calls into a sandbox folder. Instead, the calls fail schema validation. Why?",
+{id:"H8",x:1,s:"code",d:1,t:"1.5",sdk:1,doc:"hooks",q:"This `PreToolUse` hook should redirect Write calls into a sandbox folder. Instead, the calls fail schema validation. Why?",
 code:`return {"hookSpecificOutput": {
     "hookEventName": "PreToolUse",
     "permissionDecision": "allow",
@@ -190,7 +190,7 @@ o:[["Forking copies the conversation but not the files, so each fork needs its o
 ["Forking runs one branch at a time, so the second fork began before the first finished","There is no such rule. The clash comes from the shared folder."]],
 rule:"Sessions store the conversation, not the filesystem. Isolate both when branches write files."},
 
-{id:"H11",s:"sup",d:1,t:"1.7",sdk:1,doc:"sessions",q:"This web app handler worked with one tester. With several users, replies mention other people's orders. What is the right fix?",
+{id:"H11",x:1,s:"sup",d:1,t:"1.7",sdk:1,doc:"sessions",q:"This web app handler worked with one tester. With several users, replies mention other people's orders. What is the right fix?",
 code:`async def on_message(user_id, text):
     options = ClaudeAgentOptions(continue_conversation=True)
     async for message in query(prompt=text, options=options):
@@ -240,7 +240,7 @@ o:[["Claude must call a tool every time, so it can never finish. Use `auto` afte
 rule:"A forced `tool_choice` applies to the whole request. Force it for the step that needs it, then go back to `auto`.",
 note:"The newest models (such as Claude Opus 5.6) reject `any` and forced tools with a 400 error. There you use `auto` with strict tools, or structured outputs. The exam guide still tests `any`."},
 
-{id:"H15",s:"ci",d:2,t:"2.3",sdk:1,doc:"permissions",q:"This unattended agent runs in a container, and its logs show it running Bash. The permission mode has to stay. How do you make sure it never runs Bash?",
+{id:"H15",x:1,s:"ci",d:2,t:"2.3",sdk:1,doc:"permissions",q:"This unattended agent runs in a container, and its logs show it running Bash. The permission mode has to stay. How do you make sure it never runs Bash?",
 code:`options = ClaudeAgentOptions(
     allowed_tools=["Read", "Grep"],
     permission_mode="bypassPermissions")`,
@@ -257,7 +257,7 @@ o:[["The runbook catalogue as a resource, and starting a runbook as a tool","The
 ["Both as one tool with a free-text field that says what the agent wants","A vague multi-purpose tool is harder to select, validate and secure."]],
 rule:"Resources are for reading what exists. Tools are for doing something."},
 
-{id:"H17",s:"sup",d:2,t:"2.4",sdk:1,doc:"custom-tools",q:"Under `dontAsk`, every call to this custom tool is denied. What is wrong?",
+{id:"H17",x:1,s:"sup",d:2,t:"2.4",sdk:1,doc:"custom-tools",q:"Under `dontAsk`, every call to this custom tool is denied. What is wrong?",
 code:`server = create_sdk_mcp_server(name="billing-tools", tools=[get_invoice])
 options = ClaudeAgentOptions(
     mcp_servers={"billing": server},
@@ -284,7 +284,7 @@ o:[["A deny permission rule, a hook, and a line in `CLAUDE.md`","A prohibition g
 ["A path-specific rule, a skill, and a line in `CLAUDE.md`","Path rules are only guidance, and a skill runs only when it is invoked."]],
 rule:"Prohibition: permission rule. Must run every time: hook. Preference: `CLAUDE.md`."},
 
-{id:"H20",s:"code",d:3,t:"3.1",sdk:1,doc:"claude-code-features",q:"In the Claude Code CLI, the team's conventions are followed. This Agent SDK service works on the same repository and ignores them. What is the best fix?",
+{id:"H20",x:1,s:"code",d:3,t:"3.1",sdk:1,doc:"claude-code-features",q:"In the Claude Code CLI, the team's conventions are followed. This Agent SDK service works on the same repository and ignores them. What is the best fix?",
 code:`options = ClaudeAgentOptions(
     cwd="/work/repo",             # CLAUDE.md is in this folder
     setting_sources=["user"],
@@ -330,7 +330,7 @@ o:[["`--output-format json`, `--json-schema`, `--max-budget-usd`, `--append-syst
 ["`--batch`, `--json-schema`, `--max-budget-usd`, `--append-system-prompt`","`--batch` is an invented flag, and the JSON output format is missing."]],
 rule:"Append adds and `--system-prompt` replaces. Turns and dollars are separate limits."},
 
-{id:"H26",s:"ci",d:3,t:"3.6",sdk:1,doc:"structured-outputs",q:"A CI job uses the Agent SDK with `output_format` set to a JSON schema. Some pull requests show 'no issues found' although the review never finished. Which change fixes this?",
+{id:"H26",x:1,s:"ci",d:3,t:"3.6",sdk:1,doc:"structured-outputs",q:"A CI job uses the Agent SDK with `output_format` set to a JSON schema. Some pull requests show 'no issues found' although the review never finished. Which change fixes this?",
 code:`if isinstance(message, ResultMessage):
     findings = (message.structured_output or {}).get("findings", [])
     publish(findings)   # an empty list shows "no issues found"`,
@@ -407,7 +407,7 @@ o:[["Give it the code change, the requirements and the criteria, but not the rea
 rule:"Independence comes from what the reviewer has not seen, not just from opening a new session."},
 
 /* ---------- Domain 5 ---------- */
-{id:"H35",s:"ext",d:5,t:"5.1",sdk:1,doc:"agent-loop",q:"This long-running agent follows its reporting rule at first. After a `compact_boundary` message appears in the stream, it stops doing so. What is the best fix?",
+{id:"H35",x:1,s:"ext",d:5,t:"5.1",sdk:1,doc:"agent-loop",q:"This long-running agent follows its reporting rule at first. After a `compact_boundary` message appears in the stream, it stops doing so. What is the best fix?",
 code:`options = ClaudeAgentOptions(setting_sources=[], max_turns=200)
 async with ClaudeSDKClient(options=options) as client:
     await client.query(
@@ -523,18 +523,103 @@ o:[["Escalate now, with a summary of the fault and the three fixes that were tri
 ["Repeat the three fixes with more detailed steps, as policy covers this issue","Covered by policy does not mean solvable by the agent. Repeating failed steps wastes the customer's time."],
 ["Continue with other ideas, because the customer is calm and has not complained","Mood is not the test. Undocumented ideas could make the fault worse."],
 ["Ask the customer to get in touch again if the router is still failing tomorrow","The fault is known to be unsolved. This only makes the customer start again."]],
-rule:"No progress is an escalation trigger of its own, whatever the customer's mood."}
+rule:"No progress is an escalation trigger of its own, whatever the customer's mood."},
+
+/* ---------- Key topics from the exam guide's in-scope list ---------- */
+{id:"H51",s:"sup",d:5,t:"5.1",q:"A support agent keeps only the last ten turns of each chat. At turn 25, it denies having promised free return postage at turn 4. What is the best fix?",
+o:[["Keep promises, amounts and dates in a facts block that is sent with every request","The window still limits size, and the facts that must survive no longer depend on it."],
+["Keep the last thirty turns, so that promises stay in the window for much longer","This moves the problem to turn 35 and makes every request bigger."],
+["Keep a short summary of the older turns, written again after each new message","Repeated summarising is what blurs exact promises, amounts and dates."],
+["Keep the window, and tell the agent never to deny a promise it cannot remember","The agent would then accept promises that were never made."]],
+rule:"A sliding window controls size, not importance. Store the facts that must survive outside it."},
+
+{id:"H52",s:"ext",d:5,t:"5.1",q:"Claude checks 80-page supplier contracts against your policy. It reliably catches problems near the start and the end, but misses exceptions around page 40. What should you change?",
+o:[["Extract the key clauses first, then place them at the top under clear headings","Claude pays most attention to the start and end of long input. This moves what matters out of the middle."],
+["Use a model with a larger context window, so that all 80 pages fit comfortably","The contract already fits. The problem is attention, not space."],
+["Add an instruction to read every page with equal care, including the middle ones","Asking for care does not change how attention is spread over long input."],
+["Send the contract twice in the same request, so that page 40 is seen two times","This doubles the input and still leaves the key clauses buried."]],
+rule:"Position matters in long input. Put key material first and label the sections."},
+
+{id:"H53",s:"sup",d:5,t:"5.1",q:"To save context, you trim order results from 60 fields to the five used for returns. Returns now work well, but the agent cannot answer questions about warranties. What is the best design?",
+o:[["Return the five fields by default, and let the agent ask for a named group of others","Context stays small in the common case, and other details are there when a question needs them."],
+["Return all 60 fields again, because it is impossible to predict what is needed","This brings back the original problem on every call."],
+["Return the five fields, and have the agent escalate all questions about warranties","The data exists. Escalating routine questions wastes people's time."],
+["Return all 60 fields, and summarise the conversation after each order lookup","You pay for the noise first and then risk losing exact values in the summary."]],
+rule:"Trim by default, but leave a way to fetch the rest on demand."},
+
+{id:"H54",s:"dev",d:5,t:"5.4",q:"Halfway through a long investigation, you run `/compact` to free up context. Afterwards, Claude knows the general design but not the exact class names it had found. What should you do next time?",
+o:[["Have Claude save key findings to a scratchpad file, and read it after compacting","Exact names survive in the file, whatever the summary leaves out."],
+["Have Claude repeat its key findings in the chat just before you run `/compact`","They are still part of the conversation, so they can still be summarised away."],
+["Avoid `/compact`, and carry on until the context window is completely full","Quality drops as the context fills, and it will have to be reduced in the end."],
+["Start a new session, and ask Claude to explore the whole codebase once more","This repeats all of the work instead of saving its results."]],
+rule:"Compaction keeps the gist. Write exact details to a file before you compact."},
+
+{id:"H55",s:"dev",d:5,t:"5.4",q:"A multi-agent run crashes and restarts from its manifest. The manifest lists one module as done, but its results file is only half written. How should you change the design?",
+o:[["Mark a module as done only after its results are fully saved, and rerun the others","The manifest can then be trusted, and only unfinished work is repeated."],
+["Mark a module as done when its agent starts, so that no module is ever run twice","This makes the fault worse: a crash at any point would leave work marked as done."],
+["Ignore the manifest after a crash, and run all the modules again from the start","This is safe, but it throws away every finished result."],
+["Ask each agent after a restart whether it had finished its module before the crash","A restarted agent has no memory of the earlier run, so it can only guess."]],
+rule:"A manifest must record what is finished and saved, not what was started."},
+
+{id:"H56",s:"code",d:3,t:"3.1",q:"The root `CLAUDE.md` imports `@docs/api-standards.md`. Since a clean-up of the docs folder, Claude Code no longer follows the API standards. What should you do first?",
+o:[["Run `/memory` to see which files are loaded, and check that the import is there","It shows at once whether the file is being loaded. A moved or renamed file is the likely cause."],
+["Run `/compact` to clear the old context, so that Claude reads the standards again","Compacting summarises the conversation. It does not repair a broken import."],
+["Rewrite the API standards in stronger language, and mark them all as mandatory","The wording does not matter if the file is not being loaded."],
+["Copy the API standards into the root `CLAUDE.md`, and delete the import line","This may work, but it skips the diagnosis and makes the root file grow."]],
+rule:"Instructions ignored? First check that they are loaded, then check how they are written."},
+
+{id:"H57",s:"code",d:3,t:"3.1",q:"A monorepo has 15 packages and six shared standards files. Each package needs a different two or three of them, and its maintainers know which ones. What is the best setup?",
+o:[["Each package's `CLAUDE.md` uses `@` imports to pull in the standards it needs","Each standard is kept in one place, and each package loads only what applies to it."],
+["Each package's `CLAUDE.md` contains a copy of the standards that it needs","The copies will drift apart as the standards change."],
+["The root `CLAUDE.md` uses `@` imports to pull in all six of the standards files","Every package then loads all six, including those that do not apply."],
+["The root `CLAUDE.md` has a table that shows which standards each package needs","Claude has to work out which rows apply, and may not open the right files."]],
+rule:"Use `@` imports to share one source and still choose what each area loads."},
+
+{id:"H58",s:"ci",d:3,t:"3.6",q:"Your `CLAUDE.md` includes 'report only security and logic bugs, and ignore style'. It suits the automated review, but developers now find that Claude ignores style when it writes code. What is the best fix?",
+o:[["Move the instruction to `REVIEW.md`, which is used only for code review","The rule then applies to reviews alone, and normal coding sessions go back to following style."],
+["Move the instruction to `~/.claude/CLAUDE.md` on each developer's machine","This puts it in every coding session and removes it from the CI review."],
+["Keep the instruction, and add a second line that says style matters when coding","Two conflicting lines in every session leave Claude to guess which one applies."],
+["Keep the instruction, and run a formatter to repair the style after each edit","A formatter fixes layout, not naming or structure, and the misplaced rule remains."]],
+rule:"`CLAUDE.md` applies to all work. `REVIEW.md` applies to reviews only."},
+
+{id:"H59",s:"code",d:3,t:"3.5",q:"Claude is writing a pricing function with many special cases. Each time you report a wrong price, it fixes that case and breaks an earlier one. What is the best way to continue?",
+o:[["Write tests for all the known cases, then share the failures after each change","Every change is checked against every case, so a fix that breaks another is seen at once."],
+["Describe all the special cases again in one long and more detailed paragraph","Prose does not check anything, so earlier cases can still break unnoticed."],
+["Report the wrong prices one at a time, and wait for each to be fixed fully","This is the process that is failing. The cases interact."],
+["Ask Claude to check the earlier cases in its head before it changes anything","Without running anything, there is no evidence that they still work."]],
+rule:"When fixes break each other, let tests hold the requirements and feed back the failures."},
+
+{id:"H60",s:"sup",d:2,t:"2.1",q:"A `manage_account` tool takes an `action` field: view, update or close. The agent was asked to update an address and closed the account. What is the best redesign?",
+o:[["Split it into three tools, and put a code check in front of the closing tool","Each tool has one clear purpose and its own inputs, and the dangerous one can be controlled separately."],
+["Keep one tool, and describe the three actions in more detail in its description","One wrong value in one field would still close an account."],
+["Keep one tool, and add a second field in which the agent confirms the action","The agent that chose the wrong action will also confirm it."],
+["Split it into three tools, and tell the agent to be careful with the closing one","The split helps, but an action that cannot be undone needs more than a warning."]],
+rule:"Do not put safe and dangerous actions behind one field. Split them, then guard the risky one."},
+
+{id:"H61",s:"ext",d:4,t:"4.4",q:"Your validator rejects an invoice when the line items do not add up to the total. After a retry with that error, the output passes, but Claude has changed a line item to make the sum work. The printed invoice really is wrong. What should you change?",
+o:[["Extract the values as printed, calculate the sum in code, and flag any mismatch","The mismatch is a fact about the document. It should be reported, not removed by a retry."],
+["Retry with the same error, and add an instruction not to change any line items","No honest answer can pass this check, so the retries will fail or invent something."],
+["Extract only the total, as that is the figure which the payment is based on","This hides the supplier's error instead of finding it."],
+["Accept the corrected output, because the numbers in the record now add up","The record no longer matches the document, and a real error has been hidden."]],
+rule:"Before retrying, ask whether the output is wrong or the document is. A retry fixes only the first."},
+
+{id:"H62",s:"ext",d:5,t:"5.5",q:"You check a random 1% of automatically approved extractions, and find almost no errors. Months later, you learn that a rare contract type, 0.2% of the volume, was often wrong. How should you change the checks?",
+o:[["Sample each document type separately, so that rare types are always included","A stratified sample gives every type enough checks to show its own error rate."],
+["Raise the random sample to 2% of all the extractions that are being approved","The rare type would still be only about 0.2% of what you check."],
+["Check only the extractions that have the lowest confidence among those approved","These errors may have high confidence, so you would still miss them."],
+["Check the same 1%, but have two people look at each of the chosen extractions","Two reviewers make each check better, but the rare type is still hardly ever chosen."]],
+rule:"A plain random sample mirrors your volume. Stratify it to see the small groups."}
 ];
 
 const $=id=>document.getElementById(id), KEY="ccar-hard-quiz-v1";
 const byId=Object.fromEntries(BANK.map(q=>[q.id,q]));
-const FILTERS=[["all","All questions"],["sdk","SDK questions, with code"],["plain","Exam style, no code"],...Object.entries(DOMAINS).map(([k,v])=>["d"+k,`Domain ${k}: ${v}`]),["missed","Questions I missed"]];
+const FILTERS=[["exam","Key exam topics"],["all","All questions, with extra SDK detail"],["sdk","SDK questions, with code"],["plain","Exam style, no code"],...Object.entries(DOMAINS).map(([k,v])=>["d"+k,`Domain ${k}: ${v}`]),["missed","Questions I missed"]];
 const SCENS=[["all","All scenarios"],...Object.entries(SCENARIOS)];
-let S={filter:"all",scen:"all",items:[],i:0,missed:[]}, picked=null;
+let S={filter:"exam",scen:"all",items:[],i:0,missed:[]}, picked=null;
 
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const match=(q,f)=>f==="all"||(f==="sdk"?!!q.sdk:f==="plain"?!q.code:f==="missed"?S.missed.includes(q.id):"d"+q.d===f);
+const match=(q,f)=>f==="all"||(f==="exam"?!q.x:f==="sdk"?!!q.sdk:f==="plain"?!q.code:f==="missed"?S.missed.includes(q.id):"d"+q.d===f);
 const inScen=(q,s)=>s==="all"||q.s===s;
 function start(filter,scen=S.scen){
   S.filter=filter;S.scen=scen;S.i=0;picked=null;
@@ -562,7 +647,7 @@ function render(focus){
   if(S.i>=S.items.length)return summary(view,done,right);
   const it=S.items[S.i],q=byId[it.id],answered=it.ans!=null;
   const card=el("div","card");
-  card.append(el("div","soft",`Question ${S.i+1} of ${S.items.length} · Domain ${q.d}: ${DOMAINS[q.d]} · ${SCENARIOS[q.s]}${q.sdk?" · SDK":""}`));
+  card.append(el("div","soft",`Question ${S.i+1} of ${S.items.length} · Domain ${q.d}: ${DOMAINS[q.d]} · ${SCENARIOS[q.s]}${q.sdk?" · SDK":""}${q.x?" · Beyond the exam guide":""}`));
   const h=el("h2","",q.q);h.id="question";h.tabIndex=-1;card.append(h);
   if(q.code){const p=el("pre"),c=el("code");c.textContent=q.code;p.tabIndex=0;p.append(c);card.append(p)}
   const group=el("div");group.setAttribute("role","radiogroup");group.setAttribute("aria-labelledby","question");
@@ -636,7 +721,7 @@ addEventListener("keydown",e=>{
     if(it.ans!=null){e.preventDefault();next()}else if(picked!=null){e.preventDefault();check()}}
 });
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items.length&&s.items.every(x=>byId[x.id])&&Array.isArray(s.missed))S={scen:"all",...s}}catch{}
-S.items.length?render():start("all");
+S.items.length?render():start("exam");
 </script>
 </body>
 </html>
