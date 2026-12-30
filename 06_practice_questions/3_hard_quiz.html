@@ -14,7 +14,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(60rem 36rem at 0 0,var
 main{width:100%;padding:0 clamp(12px,2.5vw,48px) 40px}
 header{margin:0 calc(-1*clamp(12px,2.5vw,48px));padding:18px 16px;background:linear-gradient(100deg,#4a2fc4,#0b62a8 55%,#0a7568);color:#fff}
 header .row{margin-top:12px}header label{font-weight:600}
-h1{font-size:1.7rem;margin:0}h2{font-size:1.25rem;line-height:1.5;font-weight:600;margin:14px auto 18px;max-width:110ch;outline:none;text-wrap:balance}h3{font-size:1.1rem;margin:22px 0 6px;color:var(--accent)}
+h1{font-size:1.7rem;margin:0}h2{font-size:1.25rem;line-height:1.5;font-weight:600;margin:10px auto 14px;max-width:110ch;outline:none;text-wrap:balance}h3{font-size:1.1rem;margin:22px 0 6px;color:var(--accent)}
 p{margin:6px 0}
 .soft{color:var(--soft)}
 .row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center}
@@ -32,12 +32,16 @@ progress{display:block;width:100%;height:10px;margin-top:16px;appearance:none;bo
 progress::-webkit-progress-bar{background:var(--line)}
 progress::-webkit-progress-value{background:linear-gradient(90deg,#6a4df0,#0b8fc0,#12a892)}
 progress::-moz-progress-bar{background:linear-gradient(90deg,#6a4df0,#0b8fc0,#12a892)}
-.opts{display:grid;gap:12px}
-@media(min-width:760px){.opts{grid-template-columns:1fr 1fr}}
-@media(min-width:1800px){.opts{grid-template-columns:repeat(4,1fr)}}
-.opt{display:flex;flex-direction:column;gap:8px;width:100%;padding:14px 18px;align-items:center;justify-content:center;text-align:center;transition:border-color .15s,box-shadow .15s}
+.opts{display:grid;gap:8px}
+.pair{display:grid;gap:16px;align-items:start;margin-top:12px}.pair .card{margin:0;min-width:0}
+@media(min-width:900px){.pair{grid-template-columns:1fr 1fr}}
+.pair .card.active{box-shadow:0 0 0 2px var(--d),0 8px 28px rgb(40 40 110/.16)}
+.choose{margin:0 0 10px;color:var(--d);font-weight:600}
+.explain{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);outline:none}
+.opt{display:flex;gap:12px;width:100%;padding:8px 14px;align-items:center;text-align:center;transition:border-color .15s,box-shadow .15s}
 .opt b{flex:none;width:2.1em;height:2.1em;line-height:2.1em;border-radius:50%;background:var(--d);color:var(--on)}
-.opt span{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.opt.many b{border-radius:7px}.opt span{flex:1;min-width:0;overflow-wrap:anywhere}
+.opt[aria-checked=true]:not(:disabled){background:color-mix(in srgb,var(--d) 13%,var(--card))}
 .opt:not(:disabled):hover,.opt[aria-checked=true]{border-color:var(--d);box-shadow:inset 0 0 0 1px var(--d),0 4px 14px rgb(40 40 110/.15)}
 .opt.right{border-color:var(--good);background:var(--goodbg);box-shadow:none}.opt.right b{background:var(--good)}
 .opt.wrong{border-color:var(--bad);background:var(--badbg);box-shadow:none}.opt.wrong b{background:var(--bad)}
@@ -48,8 +52,6 @@ pre code{padding:0;background:none}
 .verdict{font-size:1.4rem;font-weight:700}.verdict.y{color:var(--good)}.verdict.n{color:var(--bad)}
 .rule{background:var(--rule);border:1px solid var(--ruleline);border-radius:10px;padding:12px 16px;margin-top:18px}
 dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--soft)}
-.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
-.why div{border:1px solid var(--line);border-radius:10px;padding:12px 16px}.why dt{margin:0}
 table{border-collapse:collapse;width:100%;max-width:900px;margin:0 auto}td,th{padding:8px 6px;border-bottom:1px solid var(--line)}th{color:var(--accent)}td:last-child{font-variant-numeric:tabular-nums}
 a{color:var(--accent)}
 .actions{margin-top:18px}
@@ -71,14 +73,14 @@ a{color:var(--accent)}
   <progress id="bar" value="0" max="1" aria-label="Questions answered"></progress>
   <p id="status" class="soft"></p>
   <div id="view"></div>
-  <p class="soft">Keys: A–D to choose, Enter to check and move on. Progress is saved in this browser. Original questions, not real exam items.</p>
+  <p class="soft">Keys: A–E to choose, Enter to check and move on, ← → to switch question. Progress is saved in this browser. Original questions, not real exam items.</p>
 </main>
 <script>
 "use strict";
 const DOMAINS={1:"Agentic architecture",2:"Tools and MCP",3:"Claude Code",4:"Prompts and output",5:"Context and reliability"};
 const SCENARIOS={sup:"Customer support agent",code:"Code generation",res:"Multi-agent research",dev:"Developer productivity",ci:"Claude Code in CI",ext:"Data extraction"};
 const DOC="https://code.claude.com/docs/en/agent-sdk/";
-/* o: options as [text, why]. The FIRST option is always the correct one; they are shuffled on screen.
+/* o: options as [text, why]. The FIRST option is the correct one (the first m, if m is set); they are shuffled on screen.
    s: exam scenario. x: SDK detail that goes beyond the exam guide. sdk: SDK question, always with a code snippet. doc: page checked in the Agent SDK docs. note: where the exam guide and the product differ. */
 const BANK=[
 /* ---------- Domain 1 ---------- */
@@ -625,22 +627,126 @@ o:[["Sample each document type separately, so that rare types are always include
 ["Raise the random sample to 2% of all the extractions that are being approved","The rare type would still be only about 0.2% of what you check."],
 ["Check only the extractions that have the lowest confidence among those approved","These errors may have high confidence, so you would still miss them."],
 ["Check the same 1%, but have two people look at each of the chosen extractions","Two reviewers make each check better, but the rare type is still hardly ever chosen."]],
-rule:"A plain random sample mirrors your volume. Stratify it to see the small groups."}
+rule:"A plain random sample mirrors your volume. Stratify it to see the small groups."},
+
+/* ---------- Select two or three. m: how many of the options are correct; they come FIRST ---------- */
+{id:"M1",m:2,s:"sup",d:1,t:"1.1",q:"A support agent's loop sometimes stops halfway through a task, and sometimes keeps going after the customer has an answer. Which two rules should control the loop?",
+o:[["Continue while `stop_reason` is `tool_use`, after you append the results","Claude is asking for a tool, so the task is not finished. It needs the results before it can go on."],
+["Finish when `stop_reason` is `end_turn`, and show the customer the reply","This is the signal that Claude has completed its turn."],
+["Finish as soon as a response contains any text for the customer to read","Claude often writes text and requests a tool in the same response. This rule stops halfway through."],
+["Finish when the reply includes a phrase such as 'your request is complete'","Wording varies, so checking for a phrase fails in both directions."],
+["Finish after five rounds, because most of the support tasks need fewer","A cap is a useful safety net, but as the main rule it cuts off longer tasks."]],
+rule:"`stop_reason` controls the loop. Text and round counts do not."},
+
+{id:"M2",m:2,s:"res",d:1,t:"1.3",q:"A coordinator starts four independent research subagents, one in each turn, so the run is slow. A fifth subagent then writes the summary, but it says it has no findings to work from. Which two changes fix this?",
+o:[["Request all four research subagents in one coordinator response","Several subagent calls in one response can run in parallel."],
+["Put the complete findings in the prompt of the summary subagent","A subagent starts with its own context. It knows only what its prompt and tools give it."],
+["Let the summary subagent inherit the coordinator's conversation","Subagents do not receive the coordinator's history automatically."],
+["Give all five of the subagents access to every available tool","Missing tools cause neither problem, and extra tools make tool choice less reliable."],
+["Move the coordinator to a faster model and keep the same steps","The turns would still run one after another, and the findings would still be missing."]],
+rule:"Independent subagents: call them in one response. Dependent subagents: pass the findings explicitly."},
+
+{id:"M3",m:3,s:"sup",d:1,t:"1.5",q:"You are sorting a support agent's rules into two groups: those enforced in code, and those left in the prompt. Which three belong in code?",
+o:[["A refund above $500 must have a person's approval","This is a financial limit. A prompt is followed most of the time, not every time."],
+["Identity must be verified before an order is changed","This is a required order of steps, so a gate should block the change until the check succeeds."],
+["Full card numbers must be removed from tool results","A hook can clean each result before Claude sees it. This must never fail."],
+["Replies should be friendly and shorter than a page","This is a matter of style. An occasional miss does little harm, so a prompt is enough."],
+["The likeliest cause of a fault should be tried first","This needs judgement about each case, which is what the model is for."]],
+rule:"If one failure is unacceptable, enforce it in code. If it needs judgement or taste, use the prompt."},
+
+{id:"M4",m:3,s:"sup",d:2,t:"2.2",q:"When anything goes wrong, a refund tool returns only 'Operation failed'. The agent retries refunds that policy forbids, and gives up on brief timeouts. Which three details should the error include?",
+o:[["The type of error, such as timeout, bad input or policy","The type tells the agent whether to wait, correct the input or explain the rule."],
+["Whether the same request could succeed if it is retried","This directly stops pointless retries, and allows the useful ones."],
+["A plain explanation that the agent can give the customer","For a policy refusal, the agent's next step is to explain it, not to try again."],
+["The server's full stack trace, with the file and line","This fills the context with details the agent cannot act on, and may expose internals."],
+["A success status, so that the conversation can continue","This hides the failure. The agent could tell the customer that a refund was made."]],
+rule:"A useful tool error says what kind it is, whether to retry, and what to tell the user."},
+
+{id:"M5",m:3,s:"dev",d:2,t:"2.4",q:"Everyone in a team needs the same issue-tracker MCP server, each with their own token. One developer also wants to try an experimental server in all their projects. Which three steps are right?",
+o:[["Define the issue-tracker server in the project's `.mcp.json`","This file is committed, so everyone who clones the project gets the server."],
+["Write the token in that file as a `${TRACKER_TOKEN}` variable","Each developer sets their own value, and no secret is committed."],
+["Add the experimental server at user scope for that developer","User scope covers all of that person's projects and does not affect the team."],
+["Commit one shared token, so that new developers can start fast","A secret in git is exposed to everyone with access, and actions can't be traced to a person."],
+["Add the experimental server to `.mcp.json` with a warning note","The whole team would be offered a server that only one person wants to test."]],
+rule:"Shared server: `.mcp.json`. Personal server: user scope. Secrets: environment variables."},
+
+{id:"M6",m:2,s:"code",d:3,t:"3.4",q:"You have five tasks for Claude Code today. For which two should you start in plan mode?",
+o:[["Replace a date library that is imported in 45 different files","This is a wide change with several possible approaches, so agree on one before any edits."],
+["Move billing out of a monolith, with its boundaries undecided","This is an architectural decision. Exploring first avoids expensive rework."],
+["Fix a crash where the stack trace shows a missing null check","The cause and the fix are both clear, so work on it directly."],
+["Add a date check to one function that has a failing test ready","This is small and well defined, and the test already says when it is finished."],
+["Rename a private helper that is used many times in one file","There are many edits but no decision to make, and only one file is affected."]],
+rule:"Plan when there are choices to make or many files at stake. The number of edits alone is not a reason."},
+
+{id:"M7",m:2,s:"code",d:3,t:"3.3",q:"You add a file in `.claude/rules/` with `paths: [\"**/*.test.ts\"]` in its frontmatter. Which two statements are true?",
+o:[["The rules load when Claude works with files that match the pattern","Conditional loading keeps them out of the context during unrelated work."],
+["The rules cover matching test files in every folder of the project","`**` matches any depth, so tests stored beside their source code are all included."],
+["The rules prevent Claude from editing any files outside the pattern","Rules are guidance. To block edits, use permissions or a hook."],
+["The rules must be stored in the same folder as the tests they cover","That describes a `CLAUDE.md` in a subfolder. Rules files stay in `.claude/rules/`."],
+["The rules are enforced, so test files will always comply with them","They are instructions in the context. For a guarantee, use a linter or a hook."]],
+rule:"`paths` decides when a rule is loaded. It does not limit access or enforce anything."},
+
+{id:"M8",m:2,s:"ci",d:3,t:"3.6",q:"In one CI session, Claude writes a fix and then reviews it, and it almost never finds a problem. Also, each new commit to a pull request brings the same review comments again. Which two changes help?",
+o:[["Run the review in a new session that did not write the code","A fresh reviewer does not carry the author's reasoning, so it questions more."],
+["Pass in earlier findings, and ask only for new or unfixed ones","The new run cannot know what was already reported unless you tell it."],
+["Tell the same session to be much more critical of its own work","It still holds the reasoning that produced the code, so it tends to agree with itself."],
+["Limit each review to three comments, so there are fewer repeats","The same three could return each time, and real problems could be cut."],
+["Review only the first commit, because later ones are usually small","Repeats stop, but bugs in later commits are never reviewed."]],
+rule:"Review in a separate session, and give repeat reviews the earlier findings."},
+
+{id:"M9",m:2,s:"ext",d:4,t:"4.3",q:"You switch invoice extraction from 'reply in JSON' to a forced tool call with a strict schema. Every response finishes normally. Which two problems can still occur?",
+o:[["The line items do not add up to the extracted total","A schema checks structure, not arithmetic. Add your own validation."],
+["The buyer's name is saved in the `seller_name` field","Both are valid strings, so the schema cannot tell that they are swapped."],
+["An extra comma means that the output can't be parsed","Strict tool use guarantees output that matches the schema, so syntax errors are gone."],
+["A required field is completely absent from the output","The schema guarantees required fields in a response that finishes normally."],
+["The `total` field has text where a number is expected","The type is part of the schema, so this is also prevented."]],
+rule:"A strict schema fixes the shape of the output. It cannot tell you whether the values are true."},
+
+{id:"M10",m:2,s:"ext",d:4,t:"4.5",q:"Your team wants to cut costs with the Message Batches API. Which two jobs are suitable?",
+o:[["Re-tagging 80,000 old tickets for a report due next month","It is large, each request is independent, and nobody is waiting."],
+["Checking 5,000 archived contracts during a quarterly audit","A wait of up to 24 hours does not matter here, and the discount does."],
+["Checking each pull request before a developer can merge it","A batch can take up to 24 hours, and developers would be blocked."],
+["Drafting replies for agents who are in a chat with a customer","This needs an answer within seconds."],
+["Investigating a fault, where each tool result decides the next step","Your code cannot run a tool and return its result in the middle of a batch request."]],
+rule:"Batch work that is large, independent and not urgent. Keep anything that blocks a person synchronous."},
+
+{id:"M11",m:2,s:"sup",d:5,t:"5.2",q:"Five customers contact a support agent. Which two cases should it pass to a person straight away?",
+o:[["A customer with a simple address change asks for a human","An explicit request for a person is respected at once, even when the task is easy."],
+["A customer wants a price match that the policy does not cover","The policy has a gap. The agent should not invent a rule."],
+["A customer is furious about a late parcel that policy covers","Anger does not mean the case is difficult. Acknowledge it, and offer the solution."],
+["A customer's name matches two accounts in the search results","Ask for another detail, such as an email address or order number."],
+["A customer asks for a return, and the agent rates itself 60% sure","Self-rated confidence is not a reliable reason to escalate. Check the policy and the order."]],
+rule:"Escalate on an explicit request, a policy gap or no progress. Not on mood or self-rated confidence."},
+
+{id:"M12",m:3,s:"res",d:5,t:"5.6",q:"A multi-agent research report reads well, but reviewers cannot trace its figures, and some seem to contradict each other. Which three changes help?",
+o:[["Subagents return each claim together with its source and a quote","The link between claim and source must exist from the start, or summarising will lose it."],
+["Every figure carries the date when it was published or collected","Some contradictions are only differences in time, and dates make that visible."],
+["Conflicting figures are both reported, each one with its source","The reader can then judge the disagreement instead of never learning about it."],
+["Conflicting figures are averaged, and the method is explained","The average is a number that no source supports."],
+["The final writer adds the citations after the report is complete","By then the links are lost, so the citations would be guesses."]],
+rule:"Keep source and date attached to every claim, and show conflicts instead of settling them silently."}
 ];
 
 const $=id=>document.getElementById(id), KEY="ccar-hard-quiz-v1";
 const byId=Object.fromEntries(BANK.map(q=>[q.id,q]));
-const FILTERS=[["exam","Key exam topics"],["all","All questions, with extra SDK detail"],["sdk","SDK questions, with code"],["plain","Exam style, no code"],...Object.entries(DOMAINS).map(([k,v])=>["d"+k,`Domain ${k}: ${v}`]),["missed","Questions I missed"]];
+const FILTERS=[["exam","Key exam topics"],["all","All questions, with extra SDK detail"],["sdk","SDK questions, with code"],["plain","Exam style, no code"],["multi","Select two or three answers"],...Object.entries(DOMAINS).map(([k,v])=>["d"+k,`Domain ${k}: ${v}`]),["missed","Questions I missed"]];
 const SCENS=[["all","All scenarios"],...Object.entries(SCENARIOS)];
-let S={filter:"exam",scen:"all",items:[],i:0,missed:[]}, picked=null;
+/* S.i is the first question on the page. ans: the chosen option numbers. picked: choices not checked yet, by question id */
+const PAGE=2;
+let S={filter:"exam",scen:"all",items:[],i:0,missed:[]}, picked={}, active=null;
 
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const match=(q,f)=>f==="all"||(f==="exam"?!q.x:f==="sdk"?!!q.sdk:f==="plain"?!q.code:f==="missed"?S.missed.includes(q.id):"d"+q.d===f);
+const match=(q,f)=>f==="all"||(f==="exam"?!q.x:f==="sdk"?!!q.sdk:f==="plain"?!q.code:f==="multi"?!!q.m:f==="missed"?S.missed.includes(q.id):"d"+q.d===f);
 const inScen=(q,s)=>s==="all"||q.s===s;
+const fresh=q=>({id:q.id,perm:shuffle([...q.o.keys()]),ans:null});
+const need=q=>q.m||1;
+const isRight=it=>it.ans.length===need(byId[it.id])&&it.ans.every(n=>n<need(byId[it.id]));
+const page=()=>S.items.slice(S.i,S.i+PAGE);
+const current=()=>page().find(x=>x.id===active&&x.ans==null)||page().find(x=>x.ans==null);
 function start(filter,scen=S.scen){
-  S.filter=filter;S.scen=scen;S.i=0;picked=null;
-  S.items=shuffle(BANK.filter(q=>match(q,filter)&&inScen(q,scen))).map(q=>({id:q.id,perm:shuffle([0,1,2,3]),ans:null}));
+  S.filter=filter;S.scen=scen;S.i=0;picked={};active=null;
+  S.items=shuffle(BANK.filter(q=>match(q,filter)&&inScen(q,scen))).map(fresh);
   save();render();
 }
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)rich(e,text);return e}
@@ -656,63 +762,90 @@ function menu(id,list,value,test){
 function render(focus){
   menu("filter",FILTERS,S.filter,v=>q=>match(q,v)&&inScen(q,S.scen));
   menu("scen",SCENS,S.scen,v=>q=>match(q,S.filter)&&inScen(q,v));
-  const done=S.items.filter(x=>x.ans!=null), right=done.filter(x=>x.ans===0).length;
+  const done=S.items.filter(x=>x.ans!=null), right=done.filter(isRight).length;
   $("bar").max=S.items.length||1;$("bar").value=done.length;
   $("status").textContent=S.items.length?`${done.length} of ${S.items.length} answered, ${right} correct`:"";
   const view=$("view");view.replaceChildren();
   if(!S.items.length)return view.append(el("div","card",S.filter==="missed"?"No missed questions here. Choose another set above.":"No questions match both filters. Change one of them above."));
   if(S.i>=S.items.length)return summary(view,done,right);
-  const it=S.items[S.i],q=byId[it.id],answered=it.ans!=null;
-  const card=el("div","card");card.dataset.d=q.d;
-  card.append(el("div","meta",`Question ${S.i+1} of ${S.items.length} · Domain ${q.d}: ${DOMAINS[q.d]} · ${SCENARIOS[q.s]}${q.sdk?" · SDK":""}${q.x?" · Beyond the exam guide":""}`));
-  const h=el("h2","",q.q);h.id="question";h.tabIndex=-1;card.append(h);
+  const grid=el("div","pair");page().forEach((it,k)=>grid.append(questionCard(it,S.i+k)));
+  const left=page().filter(x=>x.ans==null).length, after=S.items.length-S.i-PAGE;
+  const nav=el("div","row actions"),b=button(after>1?"Next 2 questions":after===1?"Next question":"See results",next,true);
+  b.id="next";b.disabled=left>0;nav.append(b);
+  if(left)nav.append(el("span","soft",page().length>1?"Answer or skip both questions to continue":"Answer this question to continue"));
+  view.append(grid,nav);mark();
+  if(focus==="top"){const h=$("question-"+page()[0].id);h.focus({preventScroll:true});scrollTo(0,0)}
+  else if(focus){const x=$("explain-"+focus);x.focus({preventScroll:true});x.scrollIntoView({block:"nearest"})}
+}
+function questionCard(it,index){
+  const q=byId[it.id],answered=it.ans!=null,chosen=answered?it.ans:picked[it.id]||[];
+  const card=el("section","card");card.dataset.d=q.d;card.dataset.id=it.id;card.setAttribute("aria-labelledby","question-"+it.id);
+  card.addEventListener("pointerdown",()=>activate(it));card.addEventListener("focusin",()=>activate(it));
+  card.append(el("div","meta",`Question ${index+1} of ${S.items.length} · Domain ${q.d}: ${DOMAINS[q.d]} · ${SCENARIOS[q.s]}${q.sdk?" · SDK":""}${q.x?" · Beyond the exam guide":""}`));
+  const h=el("h2","",q.q);h.id="question-"+it.id;h.tabIndex=-1;card.append(h);
   if(q.code){const p=el("pre"),c=el("code");c.textContent=q.code;p.tabIndex=0;p.append(c);card.append(p)}
-  const group=el("div","opts");group.setAttribute("role","radiogroup");group.setAttribute("aria-labelledby","question");
+  if(q.m){const n=el("p","choose");n.dataset.count="";card.append(n)}
+  const group=el("div","opts");group.setAttribute("role",q.m?"group":"radiogroup");group.setAttribute("aria-labelledby","question-"+it.id);
   it.perm.forEach((n,k)=>{
-    const b=el("button","opt"+(answered?(n===0?" right":n===it.ans?" wrong":""):""));
-    b.dataset.n=n;b.setAttribute("role","radio");b.setAttribute("aria-checked",String((answered?it.ans:picked)===n));b.disabled=answered;
-    b.append(el("b","","ABCD"[k]),el("span","",q.o[n][0]));
-    b.onclick=()=>pick(n);group.append(b)});
+    const b=el("button","opt"+(q.m?" many":"")+(answered?(n<need(q)?" right":chosen.includes(n)?" wrong":""):""));
+    b.dataset.n=n;b.setAttribute("role",q.m?"checkbox":"radio");b.setAttribute("aria-checked",String(chosen.includes(n)));b.disabled=answered;
+    b.append(el("b","","ABCDEF"[k]),el("span","",q.o[n][0]));
+    b.onclick=()=>pick(it,n);group.append(b)});
   card.append(group);
-  const act=el("div","row actions");
-  if(!answered){const b=button("Check answer",check,true);b.id="go";b.disabled=picked==null;act.append(b,button("Skip for now",skip))}
-  card.append(act);view.append(card);
-  if(answered)view.append(explain(q,it));
-  if(focus==="q"){h.focus({preventScroll:true});scrollTo(0,0)}
-  if(focus==="x"){const x=$("explain");x.focus({preventScroll:true});x.scrollIntoView({block:"nearest"})}
+  if(answered)card.append(explain(q,it));
+  else{
+    const act=el("div","row actions"),b=button("Check answer",()=>check(it),true);b.dataset.go="";act.append(b);
+    if(S.items.length>S.i+PAGE)act.append(button("Skip for now",()=>skip(it)));
+    card.append(act);
+  }
+  refresh(card,it);return card;
 }
-function pick(n){picked=n;document.querySelectorAll(".opt").forEach(b=>b.setAttribute("aria-checked",String(+b.dataset.n===n)));$("go").disabled=false}
-function check(){
-  const it=S.items[S.i];if(picked==null||it.ans!=null)return;
-  it.ans=picked;picked=null;
-  S.missed=S.missed.filter(x=>x!==it.id);if(it.ans!==0)S.missed.push(it.id);
-  save();render("x");
+const cardOf=it=>document.querySelector(`.card[data-id="${it.id}"]`);
+/* the ring shows which question the keyboard answers */
+function mark(){const c=current();document.querySelectorAll(".pair .card").forEach(x=>x.classList.toggle("active",!!c&&x.dataset.id===c.id))}
+function activate(it){if(it.ans==null){active=it.id;mark()}}
+function refresh(card,it){
+  const m=need(byId[it.id]),chosen=it.ans||picked[it.id]||[],go=card.querySelector("[data-go]"),n=card.querySelector("[data-count]");
+  card.querySelectorAll(".opt").forEach(b=>b.setAttribute("aria-checked",String(chosen.includes(+b.dataset.n))));
+  if(go)go.disabled=chosen.length!==m;
+  if(n)n.textContent=`Select ${m===2?"two":"three"} answers`+(it.ans?"":` · ${chosen.length} of ${m} chosen`);
 }
-function skip(){const [it]=S.items.splice(S.i,1);S.items.push(it);picked=null;save();render("q")}
-function next(){S.i++;picked=null;save();render("q")}
-const letter=(it,n)=>"ABCD"[it.perm.indexOf(n)];
+function pick(it,n){
+  const old=picked[it.id]||[];
+  picked[it.id]=!byId[it.id].m?[n]:old.includes(n)?old.filter(x=>x!==n):[...old,n];
+  activate(it);refresh(cardOf(it),it);
+}
+function check(it){
+  const chosen=picked[it.id]||[];if(it.ans!=null||chosen.length!==need(byId[it.id]))return;
+  it.ans=chosen;delete picked[it.id];active=null;
+  S.missed=S.missed.filter(x=>x!==it.id);if(!isRight(it))S.missed.push(it.id);
+  save();render(it.id);
+}
+function skip(it){S.items.splice(S.items.indexOf(it),1);S.items.push(it);delete picked[it.id];active=null;save();render("top")}
+function next(){if(page().some(x=>x.ans==null))return;S.i=Math.min(S.i+PAGE,S.items.length);active=null;save();render("top")}
+const letter=(it,n)=>"ABCDEF"[it.perm.indexOf(n)];
+const words=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a.at(-1);
 function explain(q,it){
-  const ok=it.ans===0,c=el("section","card");c.id="explain";c.tabIndex=-1;c.setAttribute("aria-label","Explanation");
-  c.append(el("div","verdict "+(ok?"y":"n"),ok?"Correct":`Not quite. The answer is ${letter(it,0)}.`));
-  c.append(el("h3","",`Why ${letter(it,0)} is right`),el("p","",q.o[0][1]),el("h3","","Why the others are wrong"));
-  const dl=el("dl","why");it.perm.filter(n=>n).forEach(n=>{const w=el("div");w.append(el("dt","",`${letter(it,n)}${n===it.ans?" (your answer)":""}`),el("dd","",q.o[n][1]));dl.append(w)});c.append(dl);
+  const m=need(q),ok=isRight(it),good=it.perm.filter(n=>n<m),bad=it.perm.filter(n=>n>=m),names=words(good.map(n=>letter(it,n)));
+  const c=el("div","explain");c.id="explain-"+it.id;c.tabIndex=-1;c.setAttribute("role","region");c.setAttribute("aria-label","Explanation");
+  c.append(el("div","verdict "+(ok?"y":"n"),ok?"Correct":`Not quite. The ${m>1?"answers are":"answer is"} ${names}.`));
+  const list=ns=>{const dl=el("dl");ns.forEach(n=>dl.append(el("dt","",letter(it,n)+(it.ans.includes(n)?" (your answer)":n<m&&m>1?" (you missed this)":"")),el("dd","",q.o[n][1])));return dl};
+  c.append(el("h3","",`Why ${names} ${m>1?"are":"is"} right`),m>1?list(good):el("p","",q.o[0][1]),el("h3","","Why the others are wrong"),list(bad));
   const r=el("div","rule");r.append(el("strong","","Rule to remember"),el("p","",q.rule));c.append(r);
   if(q.note)c.append(el("h3","","Exam and product differ"),el("p","",q.note));
   const src=el("p","soft",`${q.id} · Task ${q.t}`);
   if(q.doc){const a=el("a","","Agent SDK docs");a.href=DOC+q.doc;a.target="_blank";a.rel="noopener";src.append(" · ",a)}
-  c.append(src);
-  const act=el("div","row actions");act.append(button(S.i+1<S.items.length?"Next question":"See results",next,true));c.append(act);
-  return c;
+  c.append(src);return c;
 }
 function summary(view,done,right){
   const c=el("div","card"),h=el("h2","",`You scored ${right} of ${done.length} (${Math.round(100*right/done.length)}%)`);h.tabIndex=-1;c.append(h);
   const t=el("table"),row=(a,b,tag="td")=>{const r=el("tr");r.append(el(tag,"",a),el(tag,"",b));t.append(r)};
-  const group=(label,f)=>{const x=done.filter(i=>f(byId[i.id]));if(x.length)row(label,`${x.filter(i=>i.ans===0).length} of ${x.length}`)};
+  const group=(label,f)=>{const x=done.filter(i=>f(byId[i.id]));if(x.length)row(label,`${x.filter(isRight).length} of ${x.length}`)};
   row("Area","Correct","th");
-  Object.entries(DOMAINS).forEach(([k,v])=>group(`Domain ${k}: ${v}`,q=>q.d===+k));group("SDK questions, across domains",q=>!!q.sdk);
+  Object.entries(DOMAINS).forEach(([k,v])=>group(`Domain ${k}: ${v}`,q=>q.d===+k));group("SDK questions, across domains",q=>!!q.sdk);group("Select two or three, across domains",q=>!!q.m);
   row("Scenario","Correct","th");Object.entries(SCENARIOS).forEach(([k,v])=>group(v,q=>q.s===k));
   c.append(t,el("p","soft","This is a raw percentage, not Anthropic's scaled score."));
-  const miss=done.filter(x=>x.ans!==0),act=el("div","row actions");
+  const miss=done.filter(x=>!isRight(x)),act=el("div","row actions");
   if(miss.length){
     c.append(el("h3","","Rules to review"));const dl=el("dl");
     miss.forEach(x=>{const q=byId[x.id];dl.append(el("dt","",`${q.id}, task ${q.t}`),el("dd","",q.rule))});c.append(dl);
@@ -731,13 +864,20 @@ $("scen").onchange=e=>start(S.filter,e.target.value);
 $("restart").onclick=()=>start(S.filter);
 addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||/^(SELECT|TEXTAREA|A)$/.test(e.target.tagName))return;
-  const it=S.items[S.i];if(!it)return;
-  const k="abcd".indexOf(e.key.toLowerCase());
-  if(e.key.length===1&&k>=0&&it.ans==null)return pick(it.perm[k]);
+  if(!page().length)return;
+  const it=current();
+  if(it&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&e.target.tagName!=="PRE"){const o=page()[e.key==="ArrowLeft"?0:1];if(o&&o.ans==null){e.preventDefault();document.activeElement.blur();activate(o)}return}
+  const k="abcdef".indexOf(e.key.toLowerCase());
+  if(it&&e.key.length===1&&k>=0&&k<it.perm.length)return pick(it,it.perm[k]);
   if(e.key==="Enter"&&(e.target.tagName!=="BUTTON"||e.target.classList.contains("opt"))){
-    if(it.ans!=null){e.preventDefault();next()}else if(picked!=null){e.preventDefault();check()}}
+    e.preventDefault();if(it)check(it);else next()}
 });
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items.length&&s.items.every(x=>byId[x.id])&&Array.isArray(s.missed))S={scen:"all",...s}}catch{}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items.length&&s.items.every(x=>byId[x.id])&&Array.isArray(s.missed)){
+  S={scen:"all",...s};
+  S.items.forEach(x=>{if(typeof x.ans==="number")x.ans=[x.ans]});
+  /* questions added since the last visit join the end of a saved set */
+  if(S.filter!=="missed"){const have=new Set(S.items.map(x=>x.id));S.items.push(...shuffle(BANK.filter(q=>!have.has(q.id)&&match(q,S.filter)&&inScen(q,S.scen))).map(fresh))}
+}}catch{}
 S.items.length?render():start("exam");
 </script>
 </body>
