@@ -724,12 +724,97 @@ o:[["Subagents return each claim together with its source and a quote","The link
 ["Conflicting figures are both reported, each one with its source","The reader can then judge the disagreement instead of never learning about it."],
 ["Conflicting figures are averaged, and the method is explained","The average is a number that no source supports."],
 ["The final writer adds the citations after the report is complete","By then the links are lost, so the citations would be guesses."]],
-rule:"Keep source and date attached to every claim, and show conflicts instead of settling them silently."}
+rule:"Keep source and date attached to every claim, and show conflicts instead of settling them silently."},
+
+/* ---------- Original questions in the style of the exam guide's samples. g: the official sample (section 9) that tests the same idea ---------- */
+{id:"G1",g:1,s:"sup",d:1,t:"1.4",q:"In 8% of cases, your agent calls `create_replacement` without first calling `check_warranty`, so products that are out of warranty are replaced for free. The system prompt already says to check the warranty. Which change would be most effective?",
+o:[["Block `create_replacement` in code until `check_warranty` has confirmed cover for that product","The order of steps protects money, so it needs a guarantee. Code gives one and a prompt does not."],
+["Move the warranty instruction to the top of the system prompt, and mark it as a critical rule","The agent already has the instruction and misses it 8% of the time. Emphasis may lower that rate, but not to zero."],
+["Add few-shot examples in which the agent always checks the warranty before replacing an item","Examples make the right order more likely. They do not enforce it."],
+["Add a classifier that offers only replacement tools when a customer reports a faulty product","This controls which tools are available, not the order in which they are used."]],
+rule:"When a skipped step costs money, enforce the order in code."},
+
+{id:"G2",g:2,s:"sup",d:2,t:"2.1",q:"Customers ask 'where is my parcel?', and the agent often calls `get_return` instead of `get_shipment`. The descriptions are 'Gets return data' and 'Gets shipment data', and both tools accept a tracking number. What is the most effective first step?",
+o:[["Rewrite both descriptions with their inputs, example questions, and when to use the other tool","Claude chooses tools mainly from their descriptions. These say almost nothing, so start there."],
+["Add eight examples to the system prompt that show parcel questions going to `get_shipment`","This uses tokens on every request and leaves the weak descriptions in place."],
+["Add a keyword router that reads each message and chooses the tool before Claude sees it","This is a lot to build for a first step, and keywords understand language less well than Claude."],
+["Merge them into one `get_tracking` tool that works out which system it needs to search","This could be a reasonable design later, but it takes more work than fixing two descriptions."]],
+rule:"If tools are confused and their descriptions are thin, fix the descriptions first."},
+
+{id:"G3",g:3,s:"sup",d:5,t:"5.2",q:"Your agent passes simple password resets to people, but tries to settle disputed contract terms by itself. Its prompt says only 'escalate when appropriate'. What is the most effective way to improve this?",
+o:[["State clear criteria for escalating, with examples of cases to pass on and cases to resolve","The boundary is vague, so define it. This fixes the cause with the least effort."],
+["Ask the agent to rate its confidence from 1 to 10, and escalate every case that scores below 6","The agent is already confident about the disputes it should pass on, so its rating will not catch them."],
+["Train a classifier on past tickets, and let it decide before the agent reads each new message","This needs labelled data and new infrastructure, before a better prompt has even been tried."],
+["Measure sentiment in each message, and escalate when the customer seems to be frustrated","A calm customer can have a complex dispute. Mood does not show difficulty."]],
+rule:"Poor escalation usually means unclear criteria. Define them, and show examples on both sides."},
+
+{id:"G4",g:4,s:"code",d:3,t:"3.2",q:"You wrote a `/changelog` command and saved it in `~/.claude/commands/`. It works for you, but teammates who pull the repository do not have it. What should you do?",
+o:[["Move the file to `.claude/commands/` in the repository, and commit it","Project commands are version-controlled, so everyone gets them when they clone or pull."],
+["Ask each teammate to copy the file to `~/.claude/commands/`","This works once, but the copies drift apart, and new team members will miss it."],
+["Paste the steps of the command into the project's root `CLAUDE.md`","That file holds instructions for every session. It does not define a command."],
+["List the command in a `commands` array in `.claude/config.json`","Claude Code has no such setting."]],
+rule:"Commands for the team go in the project's `.claude/commands/`. Personal ones go in `~/.claude/commands/`."},
+
+{id:"G5",g:5,s:"code",d:3,t:"3.4",q:"You must replace session-based login with tokens across a web app, a mobile API and 30 or so middleware files. The team has not decided where tokens will be checked or how old sessions will end. How should you begin?",
+o:[["Use plan mode to study the code and agree on a design before changing any files","There are many files, several valid designs and open decisions. That is what plan mode is for."],
+["Start with the middleware, and let the remaining design decisions emerge as you go","A dependency found late could mean redoing many of the files."],
+["Write detailed instructions for every file, then let Claude carry them out directly","You would be fixing the design before anyone has studied the code."],
+["Start directly, and change to plan mode if the work becomes harder than expected","The difficulty is already clear from the description, so there is nothing to wait for."]],
+rule:"If the task description already shows complexity, plan first."},
+
+{id:"G6",g:6,s:"code",d:3,t:"3.3",q:"Storybook files such as `Card.stories.tsx` sit beside their components in about 70 folders. All of them must follow the same conventions, and Claude should apply these automatically. What is the most maintainable setup?",
+o:[["A file in `.claude/rules/` whose `paths` pattern is `**/*.stories.tsx`","One file covers every folder, and it loads whenever Claude works with a matching file."],
+["A `CLAUDE.md` file with the conventions in each of the 70 folders","You would have 70 copies to keep the same, and each new folder would need another."],
+["A section named 'Storybook' in the project's root `CLAUDE.md` file","It loads in every session, and relies on Claude to decide when the section applies."],
+["A skill in `.claude/skills/` that explains how stories are written","Claude or the user must choose to load it, so it is not certain to apply every time."]],
+rule:"Conventions that follow a file type, not a folder, belong in a path-based rule."},
+
+{id:"G7",g:7,s:"res",d:1,t:"1.2",q:"A report on 'how climate change affects farming' covers only crops. It says nothing about livestock, fisheries or farm workers. Every subagent finished its task well. The coordinator had created three tasks: wheat yields, rice yields and maize yields. What is the most likely root cause?",
+o:[["The coordinator divided the topic too narrowly, so no subagent was assigned the missing areas","The logs show it directly: all three tasks are about crops."],
+["The search subagent's queries were too limited to find sources on livestock and on fisheries","It searched for what it was given. Livestock was never part of its task."],
+["The synthesis subagent did not notice that the findings it received left out several areas","A check there could help, but the gap was created earlier, when the tasks were assigned."],
+["The analysis subagent rejected relevant sources because its criteria for quality were too strict","Nothing suggests this. Such sources were never requested."]],
+rule:"If every subagent succeeded and the report still has gaps, look at how the coordinator divided the work."},
+
+{id:"G8",g:8,s:"res",d:5,t:"5.3",q:"A document subagent is reading a set of 12 reports when the file server stops responding. It has finished seven. Which response helps the coordinator recover best?",
+o:[["The type of failure, what it was trying to read, the seven results, and other options to try","The coordinator can retry, use another source or continue with a stated gap."],
+["A status of 'documents unavailable', sent after the subagent has used up all of its retries","Retrying locally is sensible, but this message hides the seven results and the reason."],
+["The seven results, marked as a complete success so that the next stage can begin on time","The coordinator would not know that five reports are missing, so nor would the reader."],
+["An exception that ends the whole run, so that no report is written from incomplete evidence","One failed source should not throw away all the other work."]],
+rule:"Report failures with their type, the attempt, partial results and alternatives."},
+
+{id:"G9",g:9,s:"res",d:2,t:"2.3",q:"A report-writing subagent often needs to confirm a publication date. Each time, it returns to the coordinator, which calls the search subagent and then starts the writer again. About 80% of these checks are simple lookups, and the rest need real research. How can you reduce the delay and keep the system reliable?",
+o:[["Give the writer a narrow `lookup_date` tool, and keep sending harder checks to the coordinator","The common case becomes fast, and the writer gets only the access it needs."],
+["Give the writer all of the search tools, so that it never has to return to the coordinator","The writer would become a second researcher, with more tools than its role needs."],
+["Have the writer collect all its checks and send them to the coordinator when it has finished","Later sections may depend on a date that has not been checked yet."],
+["Have the search subagent save extra details about each source in case the writer needs them","It cannot predict what will be needed, so it adds cost and still misses some."]],
+rule:"Give a subagent a narrow tool for the frequent simple case. Send the rare hard case through the coordinator."},
+
+{id:"G10",g:10,s:"ci",d:3,t:"3.6",q:"A nightly job runs `claude \"Summarise today's failed tests\"`. It works on your laptop, but on the build server it never finishes, and the log shows that it is waiting for input. What is the correct fix?",
+o:[["Run `claude -p \"Summarise today's failed tests\"`","`-p` (or `--print`) runs without interaction: it prints the result and exits."],
+["Run `claude --batch \"Summarise today's failed tests\"`","Claude Code has no such flag. Message Batches is a separate API feature."],
+["Set `CLAUDE_HEADLESS=true` on the build server first","This variable does not exist, so nothing would change."],
+["Add `< /dev/null` to the end of the existing command","This is a shell workaround, not the documented way to run without interaction."]],
+rule:"In a pipeline, run Claude Code with `-p`."},
+
+{id:"G11",g:11,s:"ci",d:4,t:"4.5",q:"Two jobs use real-time Claude calls: a security check that must pass before a release can go out, and a weekly summary of code quality. A manager wants to move both to the Message Batches API to save 50%. What do you recommend?",
+o:[["Move the weekly summary only, and keep the security check on real-time calls","The summary can wait up to 24 hours. A release that is blocked cannot."],
+["Move both jobs, and check the status often so that releases are not delayed","Checking often does not make a batch faster, and there is no guaranteed completion time."],
+["Move both jobs, and repeat the security check in real time if its batch is slow","This adds complexity, and you may pay twice. Use the right API from the start."],
+["Move neither job, because batch results can come back in a different order","Order is not a problem, because `custom_id` matches each result to its request."]],
+rule:"Choose the API by who is waiting. If something is blocked, use real-time calls."},
+
+{id:"G12",g:12,s:"ci",d:4,t:"4.6",q:"One review prompt covers all 18 files of a pull request. Some files get detailed comments and others almost none. It also criticises a pattern in one file and accepts the same pattern in another. How should you restructure the review?",
+o:[["Review each file separately, then run one more pass for issues that cross between files","Each file gets full attention, and the last pass finds problems in how they work together."],
+["Use a model with a larger context window, so that all 18 files fit comfortably in one pass","The files already fit. The problem is attention spread across too much material."],
+["Run the full review three times, and report only the issues that at least two runs agree on","Real bugs that are found only some of the time would be removed."],
+["Ask developers to keep each pull request under five files, so that one pass is sufficient","This moves the work to developers and leaves the review itself unchanged."]],
+rule:"Uneven reviews of many files mean diluted attention. Use one pass for each file, then one across files."}
 ];
 
 const $=id=>document.getElementById(id), KEY="ccar-hard-quiz-v1";
 const byId=Object.fromEntries(BANK.map(q=>[q.id,q]));
-const FILTERS=[["exam","Key exam topics"],["all","All questions, with extra SDK detail"],["sdk","SDK questions, with code"],["plain","Exam style, no code"],["multi","Select two or three answers"],...Object.entries(DOMAINS).map(([k,v])=>["d"+k,`Domain ${k}: ${v}`]),["missed","Questions I missed"]];
+const FILTERS=[["exam","Key exam topics"],["all","All questions, with extra SDK detail"],["sdk","SDK questions, with code"],["plain","Exam style, no code"],["multi","Select two or three answers"],["guide","Like the official samples"],...Object.entries(DOMAINS).map(([k,v])=>["d"+k,`Domain ${k}: ${v}`]),["missed","Questions I missed"]];
 const SCENS=[["all","All scenarios"],...Object.entries(SCENARIOS)];
 /* S.i is the first question on the page. ans: the chosen option numbers. picked: choices not checked yet, by question id */
 const PAGE=2;
@@ -737,7 +822,7 @@ let S={filter:"exam",scen:"all",items:[],i:0,missed:[]}, picked={}, active=null;
 
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const match=(q,f)=>f==="all"||(f==="exam"?!q.x:f==="sdk"?!!q.sdk:f==="plain"?!q.code:f==="multi"?!!q.m:f==="missed"?S.missed.includes(q.id):"d"+q.d===f);
+const match=(q,f)=>f==="all"||(f==="exam"?!q.x:f==="sdk"?!!q.sdk:f==="plain"?!q.code:f==="multi"?!!q.m:f==="guide"?!!q.g:f==="missed"?S.missed.includes(q.id):"d"+q.d===f);
 const inScen=(q,s)=>s==="all"||q.s===s;
 const fresh=q=>({id:q.id,perm:shuffle([...q.o.keys()]),ans:null});
 const need=q=>q.m||1;
@@ -833,7 +918,7 @@ function explain(q,it){
   c.append(el("h3","",`Why ${names} ${m>1?"are":"is"} right`),m>1?list(good):el("p","",q.o[0][1]),el("h3","","Why the others are wrong"),list(bad));
   const r=el("div","rule");r.append(el("strong","","Rule to remember"),el("p","",q.rule));c.append(r);
   if(q.note)c.append(el("h3","","Exam and product differ"),el("p","",q.note));
-  const src=el("p","soft",`${q.id} · Task ${q.t}`);
+  const src=el("p","soft",`${q.id} · Task ${q.t}${q.g?` · Same idea as official sample ${q.g} in the exam guide`:""}`);
   if(q.doc){const a=el("a","","Agent SDK docs");a.href=DOC+q.doc;a.target="_blank";a.rel="noopener";src.append(" · ",a)}
   c.append(src);return c;
 }
